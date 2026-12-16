@@ -60,6 +60,21 @@ def main(argv: list[str] | None = None) -> int:
     install.add_argument("--with-backup", action="store_true")
     for action in ("uninstall", "status", "logs"):
         actions.add_parser(action)
+    update = subcommands.add_parser("update", help="Check for or install a Lore release.")
+    update.add_argument(
+        "--check", action="store_true", help="Check for a newer release without installing."
+    )
+    update.add_argument(
+        "--version", dest="target_version", help="Install a specific X.Y.Z release."
+    )
+    update.add_argument(
+        "--yes", action="store_true", help="Install without prompting for confirmation."
+    )
+    update.add_argument(
+        "--yes-without-rollback",
+        action="store_true",
+        help="Proceed even if a verified wheel for the current version cannot be cached.",
+    )
     args = parser.parse_args(argv)
     journal = os.environ.get("LORE_JOURNAL_SAFE") == "1"
     if args.command == "doctor":
@@ -111,6 +126,16 @@ def main(argv: list[str] | None = None) -> int:
 
             return command(config, args.action, dry_run=getattr(args, "dry_run", False),
                            with_backup=getattr(args, "with_backup", False))
+        if args.command == "update":
+            from lore.update import run_update
+
+            return run_update(
+                config,
+                check_only=args.check,
+                target_version=args.target_version,
+                yes=args.yes,
+                yes_without_rollback=args.yes_without_rollback,
+            )
         if args.command == "token":
             print(token(config.state_dir, rotate=args.rotate))
             return 0

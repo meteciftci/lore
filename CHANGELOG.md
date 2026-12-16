@@ -2,6 +2,16 @@
 
 Lore records notable changes here using the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.2.0] - 2026-12-16
+
+### Added
+
+- `lore update` and `lore update --check` download verified releases from GitHub Releases over HTTPS, verify `SHA256SUMS`, cache verified wheels in `<state_dir>/wheels/` for offline rollback (requiring `--yes-without-rollback` if the current version cannot be cached), create a pre-update backup, reinstall with `uv tool install`, refresh systemd units and check `/health` (rolling back on failure), and report drifted agent integrations.
+- `scripts/install.sh` installs verified Lore releases on Linux and macOS using `uv` and keeps the verified wheel under `<state_dir>/wheels/`.
+- GitHub Actions workflows for Linux and macOS CI and tagged `v*` releases with wheel, sdist, and `SHA256SUMS` assets.
+- `scripts/screenshots.py` generates README screenshots from a self-contained temporary Lore instance.
+- [Updating guide](docs/guide/updating.md) and expanded public installation documentation.
+
 ## [0.1.3] - 2026-12-16
 
 ### Added

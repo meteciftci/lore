@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - name: Verify tag matches version and extract changelog
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          uv run --no-project python - <<'PY'
+          import os
+          import re
+          import tomllib
+          from pathlib import Path
+
+          tag = os.environ["TAG"]
+          if not re.fullmatch(r"v\d+\.\d+\.\d+", tag):
+              raise SystemExit(f"Tag {tag!r} must match vX.Y.Z.")
+          version = tag[1:]
+
+          pyproject = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+          project_version = pyproject["project"]["version"]
+          if project_version != version:
+              raise SystemExit(f"Tag {tag} does not match pyproject.toml version {project_version}.")
+
+          init_text = Path("src/lore/__init__.py").read_text(encoding="utf-8")
+          match = re.search(r'^__version__\s*=\s*"([^"]+)"', init_text, re.MULTILINE)
+          if not match or match.group(1) != version:
+              raise SystemExit(f"Tag {tag} does not match src/lore/__init__.py version.")
+
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8").splitlines()
+          header = re.compile(rf"^## \[{re.escape(version)}\](?:\s|$)")
+          section: list[str] = []
+          collecting = False
+          for line in changelog:
+              if collecting:
+                  if line.startswith("## ["):
+                      break
+                  section.append(line)
+              elif header.match(line):
+                  collecting = True
+          notes = "\n".join(section).strip()
+          if not notes:
+              raise SystemExit(f"CHANGELOG.md has no release notes for {version}.")
+          Path("release-notes.md").write_text(notes + "\n", encoding="utf-8")
+          PY
+      - name: Install dependencies
+        run: uv sync
+      - name: Run tests
+        run: uv run pytest
+      - name: Run ruff
+        run: uv run ruff check .
+      - name: Check documentation
+        run: uv run python scripts/check_docs.py
+      - name: Build wheel and sdist
+        run: uv build
+      - name: Write SHA256SUMS
+        run: |
+          cd dist
+          sha256sum *.whl *.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/*.whl dist/*.tar.gz dist/SHA256SUMS \
+            --title "Lore ${TAG}" \
+            --notes-file release-notes.md
