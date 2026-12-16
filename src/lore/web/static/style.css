@@ -347,7 +347,8 @@ input[type="checkbox"], input[type="radio"] { width: 16px; height: 16px; accent-
 .time-zone-field .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: start; }
 
 /* filters */
-.filters { position: sticky; top: 72px; }
+.filters { position: sticky; top: 72px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s4); }
+.filters > :last-child { margin-bottom: 0; }
 .filters fieldset { border: 0; margin: 0 0 var(--s4); padding: 0; }
 .filters legend { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); font-weight: 600; margin-bottom: 4px; padding: 0; }
 details.filters-m > summary { display: none; }
@@ -546,7 +547,7 @@ section[id] { scroll-margin-top: 120px; }
   .rule > .btn-row { grid-column: 2; }
   .setting { flex-direction: column; gap: 8px; }
   .setting .c, .setting .c select, .setting .c input[type="text"] { width: 100%; }
-  .filters { position: static; }
+  .filters { position: static; background: none; border: 0; }
   details.filters-m { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
   details.filters-m > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; cursor: pointer; font-weight: 600; }
   details.filters-m > .filters { padding: 4px 14px 8px; }
