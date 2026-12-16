@@ -810,3 +810,10 @@ body:not(:has(.rec [data-review-choice])) .review-controls { display: none; }
   .mapping-row > .btn-row { margin-block-start: 0; }
   .project-combobox input { min-height: 44px; font-size: 16px; }
 }
+
+.session-entry { padding: 10px 14px; overflow-wrap: anywhere; }
+.session-entry + .session-entry { border-top: 1px solid var(--line); }
+.session-place { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.session-place > span { min-width: 0; max-width: 100%; }
+.session-ledger time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.session-ledger + .section-h { margin-top: 16px; }

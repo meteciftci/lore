@@ -48,7 +48,7 @@ Or install a specific release wheel directly from [GitHub Releases](https://gith
 
 ```sh
 uv tool install --force --python-preference only-managed --python 3.13 \
-  https://github.com/meteciftci/lore/releases/download/v0.2.0/lore_memory-0.2.0-py3-none-any.whl
+  https://github.com/meteciftci/lore/releases/download/v0.2.1/lore_memory-0.2.1-py3-none-any.whl
 ```
 
 If `lore` is not on your PATH yet, run `uv tool update-shell` and reopen your shell.

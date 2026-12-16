@@ -87,7 +87,10 @@ def test_install_preserves_user_config_and_is_idempotent(tmp_path, home):
         text = after[path].decode()
         assert text.startswith(USER_MD + "\n" + BEGIN)
         assert text.count(BEGIN) == text.count(END) == 1
-        assert "do not write it unless the lead agent asked you to" in text
+        assert "one short note of type `session` for the project" in text
+        assert "what was done and what remains" in text
+        assert "Update that same note if work continues" in text
+        assert "Sub-agents and helpers leave session notes to the lead" in text
     for name in (".claude.json", ".claude/settings.json", ".codex/hooks.json",
                  ".gemini/config/mcp_config.json", ".gemini/config/hooks.json"):
         assert b"caf\\u00e9 \\u2014 ok" in after[name], name  # escapes were not rewritten

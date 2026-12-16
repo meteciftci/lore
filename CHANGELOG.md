@@ -2,6 +2,20 @@
 
 Lore records notable changes here using the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.2.1] - 2026-12-16
+
+### Added
+
+- Session-start hooks for Claude Code, Codex, and Antigravity populate a private, bounded session registry. **Oturumlar** shows these entries above session notes, and **Son oturumlar** on the home page includes unmapped sessions.
+
+### Changed
+
+- Managed agent instructions ask the lead agent to save one short session note before finishing meaningful work and update that note if work continues.
+
+### Fixed
+
+- The server limits graceful shutdown to five seconds so open MCP streams cannot stall a stop or restart.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added

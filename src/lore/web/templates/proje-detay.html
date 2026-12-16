@@ -1,17 +1,17 @@
 {% extends 'base.html' %}
-{% from '_components.html' import icon, empty, records, record_link, src, state %}
+{% from '_components.html' import icon, empty, records, record_link, src, state, session_ledger %}
 {% block content %}
 <div class="page-head"><div><div class="crumbs"><a href="/projeler">Projeler</a>{% if project %} / {{ project.name }}{% endif %}</div><h1>{{ title }}</h1>
 {% if project and (project.summary_record or project.paths) %}<p class="lede">{% if project.summary_record %}{{ project.summary_record.snippet }}{% endif %}{% for path in project.paths %} · eşleşme: <span class="mono">{{ path }}</span>{% endfor %}</p>{% endif %}</div>
 {% if project and project.summary_record %}<div class="actions"><a class="btn" href="{{ record_link(project.summary_record) }}">{{ icon('edit') }}Özeti düzenle</a></div>{% endif %}</div>
 {% if project %}
-<nav class="tabs" aria-label="Proje bölümleri"><a href="#son-oturum" aria-current="true">Son oturum</a><a href="#ozet">Özet</a><a href="#kararlar">Kararlar <span class="count">{{ project.decision }}</span></a><a href="#gorevler">Görevler <span class="count">{{ project.tasks }}</span></a><a href="#oturumlar">Oturumlar <span class="count">{{ project.session }}</span></a><a href="#notlar">Notlar <span class="count">{{ project.notes }}</span></a></nav>
+<nav class="tabs" aria-label="Proje bölümleri"><a href="#son-oturum" aria-current="true">Son oturum notu</a><a href="#ozet">Özet</a><a href="#kararlar">Kararlar <span class="count">{{ project.decision }}</span></a><a href="#gorevler">Görevler <span class="count">{{ project.tasks }}</span></a><a href="#oturumlar">Oturumlar <span class="count">{{ session_count }}</span></a><a href="#notlar">Notlar <span class="count">{{ project.notes }}</span></a></nav>
 <section id="son-oturum" class="last-session card">
-<div class="mb-6 section-h"><h2>Son oturum</h2>{% if last %}{{ state(project.session_record) }}<span class="more faint small"><time>{{ project.session_record.updated|local_time }}</time></span>{% endif %}</div>
+<div class="mb-6 section-h"><h2>Son oturum notu</h2>{% if last %}{{ state(project.session_record) }}<span class="more faint small"><time>{{ project.session_record.updated|local_time }}</time></span>{% endif %}</div>
 {% if last %}<div class="session-meta rec-meta">{{ src(project.session_record.source) }}{% if last.metadata.session_id %}<span class="mono">oturum {{ last.metadata.session_id }}</span>{% endif %}</div>
 <p class="note-text">{{ last.content }}</p>
 <div class="mt-12 btn-row"><a class="btn sm" href="{{ record_link(project.session_record) }}">Oturum notunu aç</a><a class="btn sm ghost" href="#oturumlar">Tüm oturumlar</a></div>
-{% else %}{% call empty('Bu projede henüz oturum yok') %}<div class="btn-row"><a class="btn" href="/ayarlar#projeler">Eşleştirmeyi kontrol et</a></div>{% endcall %}{% endif %}
+{% else %}{% call empty('Bu projede henüz oturum notu yok') %}<div class="btn-row">{% if registered_sessions %}<a class="btn" href="#oturumlar">Oturumları gör</a>{% else %}<a class="btn" href="/ayarlar#projeler">Eşleştirmeyi kontrol et</a>{% endif %}</div>{% endcall %}{% endif %}
 </section>
 <section id="ozet"><div class="section-h"><h2>Özet</h2>{% if summary %}<span class="more small faint"><a href="{{ record_link(project.summary_record) }}">{{ summary.path.name }}</a> · <time>{{ project.summary_record.updated|local_time }}</time> · {{ src(project.summary_record.source) }} {{ state(project.summary_record) }}</span>{% endif %}</div>
 {% if summary %}<div class="card"><p class="note-text">{{ summary.content }}</p></div>{% else %}{{ empty('Henüz özet yok') }}{% endif %}</section>
@@ -19,9 +19,10 @@
 <section id="gorevler"><div class="section-h"><h2>Görevler</h2></div>
 {% if tasks %}<div class="card"><ul class="plain">{% for row in tasks %}<li><label class="check"><input type="checkbox" disabled> <a class="ink-inherit" href="{{ record_link(row) }}">{{ row.title }}</a><span class="n">{{ src(row.source) }} {{ state(row) }}</span></label></li>{% endfor %}</ul></div>{% else %}{{ empty('Açık görev yok') }}{% endif %}</section>
 <section id="oturumlar"><div class="section-h"><h2>Oturumlar</h2></div>
-{% if sessions %}<div class="table-wrap"><table><thead><tr><th>Zaman</th><th>Ajan</th><th>Özet</th><th>Durum</th></tr></thead><tbody>
+{% if registered_sessions %}{{ session_ledger(registered_sessions) }}{% endif %}
+{% if sessions %}<div class="section-h"><h3>Oturum notları</h3></div><div class="table-wrap"><table><thead><tr><th>Zaman</th><th>Ajan</th><th>Özet</th><th>Durum</th></tr></thead><tbody>
 {% for row in sessions %}<tr><td><time>{{ row.updated|local_time }}</time></td><td>{{ src(row.source) }}</td><td><a href="{{ record_link(row) }}">{{ row.title }}</a></td><td>{{ state(row) }}</td></tr>{% endfor %}
-</tbody></table></div>{% else %}{{ empty('Bu projede henüz oturum yok') }}{% endif %}</section>
+</tbody></table></div>{% elif not registered_sessions %}{{ empty('Bu projede henüz oturum yok') }}{% endif %}</section>
 <section id="notlar"><div class="section-h"><h2>Notlar</h2></div>{{ records(notes) }}</section>
 {% else %}{{ empty('Henüz proje yok') }}{% endif %}
 {% endblock %}

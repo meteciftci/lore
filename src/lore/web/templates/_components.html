@@ -69,3 +69,19 @@
 {% macro last_link(project) -%}
 <div class="proj-last">{% if project.session_record %}{{ src(project.session_record.source) }}<time>{{ project.session_record.updated|local_time('%d.%m %H:%M') }}</time>{% endif %}<a href="{{ project_link(project.name) }}#son-oturum">Son oturum {{ icon('chev') }}</a></div>
 {%- endmacro %}
+
+{% macro session_ledger(rows, home=false) %}
+<ol class="plain recs session-ledger">
+{% for row in rows %}
+<li class="session-entry">
+<div class="session-place">{{ src(row.agent) }}
+{% if home %}<span>{{ row.project or 'Projesiz' }}</span>
+{% elif row.folder is not none %}<span class="mono">{{ row.folder }}</span>{% endif %}</div>
+<div class="rec-meta">
+<span>Başlangıç <time datetime="{{ row.first_seen }}">{{ row.first_seen|local_time('%d.%m.%Y %H:%M') }}</time></span>
+<span>Son görülme <time datetime="{{ row.last_seen }}">{{ row.last_seen|local_time('%d.%m.%Y %H:%M') }}</time></span>
+</div>
+</li>
+{% endfor %}
+</ol>
+{% endmacro %}

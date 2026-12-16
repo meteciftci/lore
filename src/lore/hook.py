@@ -170,6 +170,8 @@ def _arguments(argv: list[str]) -> tuple[list[str], dict[str, str]]:
     for item in items:
         if item in ("--url", "--state-dir"):
             options[item] = next(items, "")
+        elif item == "--context-only":
+            options[item] = "1"
         elif not item.startswith("--"):
             positional.append(item)
     return positional, options
@@ -193,6 +195,14 @@ def main(argv: list[str] | None = None) -> int:
         for source, target in _PAYLOAD_FIELDS[agent]:
             if isinstance(data.get(source), str):
                 payload[target] = data[source]
+        if event == "session-start":
+            if "--context-only" in options:
+                payload["context_only"] = True
+            if not payload.get("cwd"):
+                try:
+                    payload["cwd"] = os.getcwd()
+                except OSError:
+                    pass
         url = options.get("--url") or os.environ.get("LORE_URL") or "http://127.0.0.1:8765"
         text = post(url, read_token(state_dir), event, payload, deadline).strip()
         if text:

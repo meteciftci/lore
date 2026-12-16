@@ -533,3 +533,43 @@ def test_agent_cards_read_integration_files_and_reload_snapshot(config, tmp_path
 
         assert command("uninstall", "claude", ctx)[0] == 0
         assert 'Ajanlar<span class="count">0</span>' in client.get("/").text
+
+
+def test_session_ledgers_show_hook_activity_and_written_notes(config, tmp_path):
+    from dataclasses import replace
+    from datetime import UTC, datetime
+
+    from lore.config import ProjectMapping
+
+    workspace = tmp_path / "workspace"
+    config = replace(config, projects=(ProjectMapping("Demo", (workspace,)),),
+                     time_zone="Europe/Istanbul")
+    app = app_for(config)
+    credentials, _, _ = app.state.panel.credentials.configure()
+    service = app.state.lore
+    service.create_note("Written session", "session", "Finished.", project="Demo")
+    secret = token(config.state_dir)
+    registry = app.state.panel.session_registry
+    start = datetime(2026, 12, 16, 10, 11, tzinfo=UTC)
+    registry.record(config, "codex", "mapped", str(workspace / "relative-folder"), start)
+    registry.record(config, "codex", "mapped", str(workspace / "relative-folder"),
+                    start.replace(minute=21))
+    with TestClient(app, base_url=ORIGIN) as client:
+        payload = {"agent": "agy", "cwd": str(tmp_path / "unmapped"), "session_id": "unmapped-id"}
+        assert client.post("/hook/session-start", json=payload).status_code == 401
+        assert client.post("/hook/session-start", json=payload,
+                           headers={"Authorization": f"Bearer {secret}"}).status_code == 200
+        assert login(client, good_code(credentials)).status_code == 303
+
+        project = client.get("/proje-detay?proje=Demo").text
+        ledger = project.partition('id="oturumlar"')[2]
+        assert 'Oturumlar <span class="count">2</span>' in project
+        assert ledger.index("relative-folder") < ledger.index("Written session")
+        assert "Codex" in ledger and "Antigravity" not in ledger
+        assert "16.12.2026 13:11" in ledger and "16.12.2026 13:21" in ledger
+        assert str(workspace) not in ledger
+
+        home = client.get("/").text.partition('id="home-sessions"')[2]
+        assert "Son oturumlar" in home and "Projesiz" in home
+        assert "Antigravity" in home and "Codex" in home
+        assert "mapped" not in home and "unmapped-id" not in home

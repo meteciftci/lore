@@ -28,7 +28,9 @@ Lore manages a named MCP entry, a hook handler, and a marked instructions block.
 
 In Codex, open `/hooks`, review Lore's SessionStart hook, and trust it. Repeat the review when Codex sees a changed hook. The installer leaves the trust decision to Codex. Claude Code and Codex configure SessionStart for startup, resume, clear, compaction, and fork. The agy adapter uses its SessionStart event.
 
-The hook injects context and memory instructions. On failure it exits without blocking the client and logs a content-free error to `<state_dir>/hook.log`. The installed instructions also ask the agent to call `get_context` when needed. Saving notes is an agent action prompted by those instructions. `lore agents test` checks installed components, the MCP handshake, and a sample hook response without a model call.
+The hook injects context and memory instructions. On failure it exits without blocking the client and logs a content-free error to `<state_dir>/hook.log`. The installed instructions also ask the agent to call `get_context` when needed. Before finishing meaningful work, the lead agent saves one short note of type `session` for the project, with what was done and what remains. If work continues, the lead updates the same note. Sub-agents report their findings to the lead.
+
+The server also records session-start metadata for the [panel](panel.md#agent-sessions). A resume or compaction updates the same entry when the client sends the same session ID. Lore trims surrounding whitespace from session IDs and treats blank IDs or IDs over 256 UTF-8 bytes as missing. Starts without an ID share an entry when they come from the same agent and folder within five minutes. `lore agents test` checks the installed components, MCP handshake, and sample hook response without a model call or a registry entry.
 
 ## Rotation and uninstall
 

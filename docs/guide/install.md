@@ -15,14 +15,14 @@ Download `scripts/install.sh` from the [GitHub repository](https://github.com/me
 ```sh
 sh scripts/install.sh
 # Or pin a specific release:
-sh scripts/install.sh --version 0.2.0
+sh scripts/install.sh --version 0.2.1
 ```
 
 You can also install a release wheel directly from [GitHub Releases](https://github.com/meteciftci/lore/releases) with `uv`:
 
 ```sh
 uv tool install --force --python-preference only-managed --python 3.13 \
-  https://github.com/meteciftci/lore/releases/download/v0.2.0/lore_memory-0.2.0-py3-none-any.whl
+  https://github.com/meteciftci/lore/releases/download/v0.2.1/lore_memory-0.2.1-py3-none-any.whl
 ```
 
 If `lore` is not on your shell's PATH, run `uv tool update-shell` and reopen your shell.

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_components.html' import icon, records, last_link, empty, project_link %}
+{% from '_components.html' import icon, records, last_link, empty, project_link, session_ledger %}
 {% block content %}
 <div class="page-head"><div><h1>Ana sayfa</h1><p class="lede">{{ config.data_root.name }}{% if last_sync %} · son eşitleme <time>{{ last_sync|local_time }}</time>{% endif %} · tüm saatler {{ time_zone_label }}</p></div></div>
 <form class="home-search search" role="search" action="/arama">{{ icon('search') }}
@@ -17,6 +17,10 @@
 {{ records(recent, action='home', csrf=csrf) }}
 </div><div class="stack">
 {% if counts.review %}<div class="banner warn">{{ icon('inbox') }}<div class="b-body"><strong>{{ counts.review }} kayıt inceleme bekliyor</strong>Onaylanana kadar hiçbir ajan bağlamına girmez.<div class="btn-row"><a class="btn sm" href="/gelen-kutusu">Gelen kutusunu aç</a></div></div></div>{% endif %}
+{% if recent_sessions %}
+<section aria-labelledby="home-sessions"><header class="section-h"><h2 id="home-sessions">Son oturumlar</h2></header>
+{{ session_ledger(recent_sessions, home=true) }}</section>
+{% endif %}
 <section aria-labelledby="home-projects"><header class="section-h"><h2 id="home-projects">Projeler</h2><a class="more" href="/projeler">Tümü</a></header>
 {% if projects %}<div class="recs">{% for project in projects %}
 <article class="rec project-rec"><div class="rec-mark">{{ icon('proj') }}</div><div>

@@ -4,11 +4,12 @@ import socket
 import subprocess
 import sys
 import time
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from threading import Event, Thread
 
 import pytest
 import uvicorn
+from starlette.testclient import TestClient
 
 from lore.auth import token
 from lore.config import Config
@@ -480,3 +481,85 @@ def test_client_with_garbage_stdin_still_gets_context(hooked, tmp_path):
                           check=False)
     assert (done.returncode, done.stderr) == (0, "")
     assert "General memory" in text_of(json.loads(done.stdout))
+
+
+def test_background_registry_does_not_delay_hook_stdout(hooked, tmp_path, monkeypatch):
+    _, _, port, _ = hooked
+    entered, release = Event(), Event()
+
+    def slow(*_args):
+        entered.set()
+        release.wait(5)
+
+    monkeypatch.setattr("lore.core.session_registry.SessionRegistry.record", slow)
+    try:
+        done, _ = run_hook(tmp_path, port, stdin={**STARTUP, "cwd": str(tmp_path)})
+        assert "Lore memory" in text_of(json.loads(done.stdout))
+        assert entered.wait(2)
+    finally:
+        release.set()
+
+
+def test_legacy_agent_diagnostics_get_context_without_creating_sessions(tmp_path):
+    config = Config(tmp_path / "data", tmp_path / "state", search_mode="basic")
+    app = create_app(config)
+    secret = token(config.state_dir)
+    registry = app.state.panel.session_registry
+    with TestClient(app, base_url="http://127.0.0.1") as client:
+        for agent in ("claude", "codex", "agy"):
+            response = client.post(
+                "/hook/session-start",
+                json={"agent": agent, "session_id": "lore-test", "cwd": str(tmp_path)},
+                headers={"Authorization": f"Bearer {secret}"},
+            )
+            assert response.status_code == 200
+            assert "Lore context" in text_of(response.json())
+    assert not registry.path.exists()
+
+
+def test_session_start_records_all_client_ids_without_content(hooked, tmp_path):
+    import sqlite3
+
+    service, _, port, secret = hooked
+    path = service.config.state_dir / "sessions.sqlite3"
+
+    def assert_rows(expected):
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            try:
+                with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+                    rows = db.execute("""
+                        SELECT agent, session_id, first_seen, last_seen FROM sessions ORDER BY agent
+                    """).fetchall()
+                if expected(rows):
+                    return rows
+            except sqlite3.OperationalError:
+                pass
+            time.sleep(0.01)
+        pytest.fail("Expected hook registry update")
+
+    cwd = str(tmp_path)
+    for agent in ("claude", "codex", "agy"):
+        key = "conversationId" if agent == "agy" else "session_id"
+        done, _ = run_hook(tmp_path, port, agent, stdin={
+            key: "first", "cwd": cwd,
+            "prompt": "sample-prompt", "lastUserInput": "sample-prompt",
+            "transcript_path": "/sample-transcript", "transcriptPath": "/sample-transcript",
+        })
+        assert done.stdout
+    initial = assert_rows(lambda rows: len(rows) == 3)
+    assert [(agent, identifier) for agent, identifier, *_ in initial] == [
+        ("agy", "first"), ("claude", "first"), ("codex", "first"),
+    ]
+    for source in ("resume", "compact"):
+        done, _ = run_hook(tmp_path, port, stdin={
+            **STARTUP, "session_id": "first", "source": source, "cwd": cwd,
+        })
+        assert done.stdout
+        updated = assert_rows(lambda rows, last=initial[1][3]: len(rows) == 3 and rows[1][3] > last)
+        assert updated[1][2] == initial[1][2]
+        initial = updated
+    for event, extra in (("session-start", {"context_only": True}), ("pre-compact", {})):
+        post(port, event, {"agent": "claude", "cwd": cwd, "session_id": "sample-only", **extra}, secret)
+    data = path.read_bytes()
+    assert all(item not in data for item in (b"sample-prompt", b"sample-transcript", b"sample-only"))

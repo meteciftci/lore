@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 from lore.auth import read_token, token
 from lore.config import Config
+from lore.core.session_registry import DIAGNOSTIC_SESSION_ID
 from lore.hooks import shape
 
 from .adapters import ADAPTERS, Context
@@ -21,9 +22,13 @@ from .files import ConfigError, apply, diff, plan, state
 
 NAMES = tuple(ADAPTERS)
 _SAMPLE = {
-    "claude": {"session_id": "lore-test", "hook_event_name": "SessionStart", "source": "startup"},
-    "codex": {"session_id": "lore-test", "hook_event_name": "SessionStart", "source": "startup"},
-    "agy": {"conversationId": "lore-test", "hookEventName": "SessionStart"},
+    "claude": {
+        "session_id": DIAGNOSTIC_SESSION_ID, "hook_event_name": "SessionStart", "source": "startup",
+    },
+    "codex": {
+        "session_id": DIAGNOSTIC_SESSION_ID, "hook_event_name": "SessionStart", "source": "startup",
+    },
+    "agy": {"conversationId": DIAGNOSTIC_SESSION_ID, "hookEventName": "SessionStart"},
 }
 
 
@@ -273,7 +278,8 @@ def _test(name, spec, ctx) -> tuple[int, list[str]]:
         sample = json.dumps({**_SAMPLE[name], "cwd": str(ctx.home)})
         try:
             run = subprocess.run(
-                shlex.split(ctx.hook(name)), check=False, input=sample, capture_output=True,
+                [*shlex.split(ctx.hook(name)), "--context-only"],
+                check=False, input=sample, capture_output=True,
                 text=True, timeout=5,
             )
             output = json.loads(run.stdout) if run.stdout.strip() else None

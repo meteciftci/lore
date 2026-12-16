@@ -21,6 +21,27 @@ _BACKTICKS = re.compile(r"(?:^|[\r\n])[ \t]*(`{3,})")
 _WARNING = "Warning: {} pinned record(s) omitted because they did not fit.\n"
 
 
+def _mapping_matches(config: Config, directory: Path) -> list[tuple[int, str]]:
+    return [
+        (len(prefix.parts), mapping.name)
+        for mapping in config.projects
+        for prefix in mapping.paths
+        if directory.is_relative_to(prefix)
+    ]
+
+
+def _best_mapping(matches: list[tuple[int, str]]) -> str | None:
+    if matches:
+        longest = max(length for length, _ in matches)
+        names = {name for length, name in matches if length == longest}
+        return names.pop() if len(names) == 1 else None
+    return None
+
+
+def mapped_project(config: Config, directory: Path) -> str | None:
+    return _best_mapping(_mapping_matches(config, directory))
+
+
 def project_for(config: Config, project: str | None, cwd: str | None) -> str | None:
     directory = Path(cwd) if cwd is not None else None
     if directory is not None and not directory.is_absolute():
@@ -37,16 +58,8 @@ def project_for(config: Config, project: str | None, cwd: str | None) -> str | N
         (parent for parent in (directory, *directory.parents) if (parent / ".git").exists()),
         None,
     )
-    matches = [
-        (len(prefix.parts), mapping.name)
-        for mapping in config.projects
-        for prefix in mapping.paths
-        if directory.is_relative_to(prefix) or (git_root and git_root.is_relative_to(prefix))
-    ]
-    if matches:
-        longest = max(length for length, _ in matches)
-        names = {name for length, name in matches if length == longest}
-        return names.pop() if len(names) == 1 else None
+    if matches := _mapping_matches(config, directory):
+        return _best_mapping(matches)
 
     if git_root and git_root.name:
         folder = config.data_root / "projects" / git_root.name

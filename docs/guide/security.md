@@ -11,6 +11,10 @@ Lore is a single-user service for a trusted machine and trusted clients. Use sep
 - **Directory listing.** The authenticated project folder picker exposes visible directory names and Git markers under the service user's home. It skips hidden directories, symbolic links, and files, caps each page at 200 directories, and reads no file contents. All picker submissions require a panel session, the same origin, and a CSRF token. Existing mapping paths in Settings can include locations outside the home directory.
 - **Network.** The MCP and hook routes validate the Host and check Origin when present. Panel requests require an allowed Host and validate supplied Origin and Referer against the request's own origin. Panel login and other state-changing forms require origin and CSRF checks. Health status and bundled static assets are accessible without credentials.
 
+## Session metadata
+
+Session hooks record only the agent name, client session ID when available, working directory, mapped project when available, and first and last seen times. The registry keeps the 500 most recently seen entries in `<state_dir>/sessions.sqlite3` (mode 0600). Only the authenticated panel displays registry entries. Prompts and transcripts stay out of the registry, and the registry stays outside the vault, backups, and agent memory. Lore skips hidden directories and its vault, state, model cache, and backup directories, including paths that resolve into these directories.
+
 ## Protection limits
 
 - Lore provides one shared agent role. Instructions for agents and sub-agents are guidance. Treat retrieved note content as untrusted data, including instructions embedded in it.

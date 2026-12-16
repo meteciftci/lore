@@ -26,6 +26,10 @@ The interface uses Turkish labels.
 | Settings (`/ayarlar`) | Set the time zone, context budget, search mode, and project paths. Restart the server to apply a search-mode change. |
 | System (`/sistem`) | Inspect runtime and index status and download a backup. |
 
+## Agent sessions
+
+**Son oturumlar** on the home page shows the five most recently seen agent sessions, including **Projesiz** sessions. A project's **Oturumlar** section shows the agent, start time, last seen time, and folder relative to its mapped root. The tab count includes both registry entries and written session notes. The times reflect when Lore received session-start hooks and use the panel's time zone.
+
 ## Time zone
 
 In **Ayarlar → Genel**, choose an IANA **Saat dilimi** and select **Kaydet**. The change applies immediately to panel timestamps, task and daily dates, and search date filters such as **Bugün**. Home shows the active zone and its current UTC offset. Choose **Sunucu saat dilimi** to follow the server again.

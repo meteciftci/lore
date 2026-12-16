@@ -15,7 +15,7 @@ This queries the GitHub Releases API over HTTPS and compares the latest release 
 ```sh
 lore update
 lore update --yes
-lore update --version 0.2.0 --yes
+lore update --version 0.2.1 --yes
 lore update --yes-without-rollback
 ```
 

@@ -2,13 +2,16 @@
 
 import asyncio
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
+from starlette.background import BackgroundTask
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
 from lore.agent_rule import RULE
 from lore.core.service import Service
+from lore.core.session_registry import SessionRegistry
 
 PREFIX = "/hook/"
 BUDGET = 0.5
@@ -49,6 +52,8 @@ async def _read_body(request: Request) -> bytes:
 
 
 def hook_handler(service: Service):
+    registry = SessionRegistry(service.config.state_dir)
+
     async def handle(request: Request) -> Response:
         event = request.path_params["event"]
         if event not in _EVENTS:
@@ -66,12 +71,19 @@ def hook_handler(service: Service):
             return Response(status_code=204)
         cwd = body.get("cwd")
         cwd = cwd if isinstance(cwd, str) and Path(cwd).is_absolute() else None
+        background = None
+        if cwd and body.get("context_only") is not True:
+            session_id = body.get("session_id")
+            session_id = session_id if isinstance(session_id, str) else None
+            background = BackgroundTask(
+                registry.record, service.config, agent, session_id, cwd, datetime.now(UTC)
+            )
         try:
             # The worker thread cannot be cancelled; on timeout the client simply gets nothing.
             work = asyncio.get_running_loop().run_in_executor(None, session_text, service, cwd)
             text = await asyncio.wait_for(work, BUDGET)
         except Exception:  # noqa: BLE001 - never leak a trace to the client
-            return Response(status_code=204)
-        return JSONResponse(shape(agent, text))
+            return Response(status_code=204, background=background)
+        return JSONResponse(shape(agent, text), background=background)
 
     return handle

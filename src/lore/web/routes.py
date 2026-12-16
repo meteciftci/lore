@@ -26,6 +26,7 @@ from lore.agents import context as agent_context
 from lore.backup import create_backup, last_backup
 from lore.core.context import pinned_cap
 from lore.core.panel import PanelData
+from lore.core.session_registry import SessionRegistry
 from lore.tool_state import read_tool_state
 
 from .actions import PanelActions
@@ -122,6 +123,7 @@ class Panel(PanelActions):
         self.config = service.config
         self.credentials = Credentials(self.config.state_dir)
         self.sessions = Sessions(self.credentials)
+        self.session_registry = SessionRegistry(self.config.state_dir)
         self.assets = {}
         for name in ("style.css", "app.js", "htmx.min.js"):
             content = (_ROOT / "static" / name).read_bytes()
@@ -364,6 +366,7 @@ class Panel(PanelActions):
             context.update(
                 projects=list(projects.values())[:4],
                 recent=data.home_recent(),
+                recent_sessions=self.session_registry.recent(limit=5),
                 vault_empty=not (counts["total"] or counts["trash"]),
                 indexed=self.service.index.note_count(),
                 last_sync=data.last_sync,
@@ -377,10 +380,19 @@ class Panel(PanelActions):
             project = projects.get(name) if name else next(iter(projects.values()), None)
             if project:
                 name = project["name"]
+                registered = []
+                for row in self.session_registry.recent(project=name):
+                    cwd = Path(row["cwd"])
+                    roots = [root for root in project.get("paths", ()) if cwd.is_relative_to(root)]
+                    root = max(roots, key=lambda path: len(path.parts), default=None)
+                    folder = cwd.relative_to(root) if root is not None else None
+                    registered.append({**dict(row), "folder": folder})
                 context.update(
                     decisions=data.recent(project=name, kind="decision"),
                     tasks=data.tasks(name),
                     sessions=data.recent(project=name, kind="session"),
+                    registered_sessions=registered,
+                    session_count=project["session"] + len(registered),
                     notes=data.project_notes(project),
                     summary=data.read_path(project["summary_record"]["path"])
                     if "summary_record" in project
