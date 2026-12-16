@@ -5,7 +5,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first. uv 
 ## Supported platforms
 
 - **Linux with systemd**: supported and used daily, with optional systemd user units for the server, daily backups, and nightly external CLI updates.
-- **macOS**: runs with `lore serve` in the foreground. There is no background service installer yet, and macOS support is covered only by CI.
+- **macOS**: runs with `lore serve` in the foreground. There is no background service installer yet; not used day to day.
 - **Windows**: not supported natively. Use WSL2 on Windows.
 
 ## Install from a release

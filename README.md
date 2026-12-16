@@ -27,7 +27,7 @@ Lore is a personal, local-first memory server for AI agents. It exposes memory o
 ## Supported platforms
 
 - **Linux with systemd**: supported and used. Includes `lore service install` for the server and daily backup timer, plus `lore tools timer install` for optional nightly agent CLI updates.
-- **macOS**: runs with `lore serve` in the foreground. There is no background service installer yet, and macOS is covered only by CI.
+- **macOS**: runs with `lore serve` in the foreground. There is no background service installer yet; not used day to day.
 - **Windows**: not supported natively. Use WSL2.
 
 ## Requirements
