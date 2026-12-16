@@ -8,8 +8,9 @@
 <a id="settings-{{ id }}" href="#tab-{{ id }}">{{ label }}</a>
 {% endfor %}
 </nav>
-<form class="grid settings-form" method="post" action="/ayarlar" hx-post="/ayarlar" hx-target="#main" hx-select="#main" hx-swap="outerHTML">
+<form class="grid settings-form" method="post" action="/ayarlar">
 {{ hidden(csrf) }}
+<button type="submit" hidden>Kaydet</button>
 <section id="tab-genel" class="card"><h2 id="genel">Genel</h2>{% call setting('Dil') %}<select aria-label="Dil" disabled><option>Türkçe</option></select>{% endcall %}{% call setting('Tema', 'Sistem, işletim sisteminin açık/koyu tercihini izler.') %}{% include '_theme.html' %}{% endcall %}
 {% call setting('Saat dilimi', 'Paneldeki tarih ve saatler için.') %}
 <div class="field time-zone-field"><select name="time_zone" aria-label="Saat dilimi" data-time-zone>
@@ -34,10 +35,8 @@
 <div class="budget-legend"><span><i class="c1"></i><span>Sabit kurallar · {{ cap }} (üst sınır)</span></span>{% for color, label, percent in split %}<span><i class="c{{ color }}"></i><span>{{ label }} %{{ percent }}</span></span>{% endfor %}</div>
 {% call setting('Sabit kural üst sınırı', 'Seçilen bütçenin %40’ı veya 1.500 token, hangisi daha düşükse.') %}<input type="number" value="{{ cap }}" aria-label="Sabit kural üst sınırı" class="cap-field" readonly><span class="small faint">token</span><a class="btn sm ghost" href="{{ url('/kisisel', butce=budget) }}">Sabit kurallar</a>{% endcall %}
 </section>
-<section id="tab-projeler" class="card"><h2 id="projeler">Proje eşleştirmeleri</h2><div class="mt-8 table-wrap"><table><thead><tr><th>Dizin veya Git kökü</th><th>Proje</th><th><span class="sr-only">Eylem</span></th></tr></thead><tbody>
-{% for mapping in saved_config.projects %}{% for path in mapping.paths %}<tr><td class="mono">{{ path }}</td><td class="mono">{{ mapping.name }}</td><td>{{ link('Düzenle', '#mappings', 'sm ghost') }}</td></tr>{% endfor %}{% else %}<tr><td colspan="3">Proje eşleştirmesi yok.</td></tr>{% endfor %}</tbody></table></div>
-<div class="field mt-12"><label for="mappings">Proje eşleştirmelerini düzenle</label><textarea class="mono" id="mappings" name="mappings" rows="4" aria-describedby="mappings-hint">
-{{ submitted.mappings if submitted else mappings }}</textarea><span class="hint" id="mappings-hint">Her satıra proje adını, bir sekme ve mutlak dizin yolunu yazın.</span></div></section>
+<section id="tab-projeler" class="card"><h2 id="projeler">Proje eşleştirmeleri</h2>
+{% include 'mapping-form.html' %}</section>
 <section id="tab-guvenlik" class="card"><h2 id="guvenlik">Güvenlik</h2>{% call setting('Panel girişi', 'Tek kullanımlık doğrulama kodu (TOTP).') %}{{ 'Kurulu' if totp_enabled else 'Kurulum gerekli' }}{% endcall %}{% call setting('MCP token’ı', 'Ajanlar için tek ortak token.') %}{{ 'var' if token_present else 'yok' }}{% endcall %}
 {% call setting('Dinleme adresi') %}<code>{{ config.host }}:{{ config.port }}</code>{% endcall %}
 {% call setting('İzin verilen sunucu adresleri', 'Güvenlik ayarları sunucu kabuğundan değiştirilir.') %}<code class="wrap-address">{{ allowed_hosts|join(', ') }}</code>{% endcall %}</section>

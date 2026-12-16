@@ -32,6 +32,14 @@ In **Ayarlar → Genel**, choose an IANA **Saat dilimi** and select **Kaydet**. 
 
 With JavaScript enabled, the panel can suggest a time zone reported by your browser. Select the suggestion and save to apply it. The grouped selector also works without JavaScript. On servers without IANA time zone data, leave the setting at **Sunucu saat dilimi**. Settings shows a message when named zones are unavailable. The setting affects display and panel calendar filters. Note metadata, audit logs, backup data, and MCP timestamps retain their stored formats.
 
+## Map project folders
+
+In **Ayarlar → Proje eşleştirmeleri**, choose **Eşleştirme ekle**. Browse from **Ev dizini**, use the breadcrumbs to move back up, and choose **Bu klasörü seç**. The selected folder supplies the initial **Proje adı**, which you can edit. Lore suggests existing project folders from `projects/` in the vault. The **Git** label marks repository and worktree roots.
+
+Use **Klasör değiştir** or **Kaldır** on a row, then choose **Kaydet** to apply your edits. Existing mappings pointing outside the service user's home or to unavailable directories are marked and stay in the configuration until you change or remove them. To configure a new path outside the home directory, edit the [TOML configuration](configuration.md). The form works without JavaScript. If the TOML mappings change after you open Settings, reload the page before saving. Saving other settings preserves the original TOML path spellings, including relative paths, tildes, and symlinks.
+
+The picker browses the server's filesystem with the Lore service user's permissions. It lists visible subdirectories in name order, up to 200 per page. Use **Sonraki klasörler** and **Önceki klasörler** to browse larger directories. It skips hidden directories and symbolic links. A custom systemd unit must allow the service to read and traverse the home directory. `ProtectHome=read-only` works with `ProtectSystem=strict` when Lore's data, state, and configuration write paths are allowed.
+
 ## Recover an editor draft
 
 If the note changes on disk while you edit, the conflict banner keeps your draft in the editor. Use **Farkı gör** to compare the current file's Markdown with your draft. The comparison accepts up to 128 KiB and 1,000 lines on each side. Saving over or comparing an existing file through the editor accepts a file up to 2 MiB, including frontmatter. **Yeni not olarak kaydet** saves the current draft under a new ID, choosing a distinct filename if needed. The new note retains the draft's title, type, project, tags, visibility, and verification status. Choose **Diğer sürümü yükle** to open the current file.

@@ -215,7 +215,8 @@ class Panel(PanelActions):
                 and len(request.headers.getlist("origin")) != 1
             ):
                 return self.error("Geçersiz istek kaynağı", 403)
-            form = await fields(request, limit=_FORM_BYTES, max_fields=65)
+            max_fields = 4096 if path == "/ayarlar" else 65
+            form = await fields(request, limit=_FORM_BYTES, max_fields=max_fields)
             if (not form and path != "/cikis") or not valid_token(request, form, session.csrf):
                 return self.error("Güvenlik doğrulaması başarısız", 403)
             request.state.fields = form
@@ -304,7 +305,9 @@ class Panel(PanelActions):
             response.headers["Vary"] = "HX-Request"
         return response
 
-    def page_context(self, request, path, *, form=None, detail_note=None, editor_form=None):
+    def page_context(
+        self, request, path, *, form=None, detail_note=None, editor_form=None, mapping_draft=None,
+    ):
         screen, title = _PAGES.get(path, ("yeni-not", "Yeni not"))
         params = request.query_params if form is None else {
             "q": form.get("q", ""), "dizin": form.get("folder", ""),
@@ -410,18 +413,16 @@ class Panel(PanelActions):
                     region, sep, _ = name.partition("/")
                     zone_groups.setdefault(region if sep else "Diğer", []).append(name)
                 submitted_zone = form.get("time_zone") if form else None
+                saved = self.saved_config
                 context.update(
-                    totp_enabled=self.credentials.status()[0], saved_config=self.saved_config,
-                    restart=self.config.search_mode != self.saved_config.search_mode,
+                    totp_enabled=self.credentials.status()[0], saved_config=saved,
+                    restart=self.config.search_mode != saved.search_mode,
                     zone_groups=sorted(zone_groups.items()),
                     time_zone=(submitted_zone if submitted_zone == "" or submitted_zone in zones
-                               else self.saved_config.time_zone or ""),
+                               else saved.time_zone or ""),
                     token_present=self.service.panel_token_status()[0],
                     allowed_hosts=sorted(self.allowed_hosts),
-                    mappings="\n".join(
-                        f"{mapping.name}\t{item}" for mapping in self.saved_config.projects
-                        for item in mapping.paths
-                    ),
+                    **self.mapping_context(context["csrf"], saved, mapping_draft),
                 )
         elif screen == "bilgi":
             context.update(

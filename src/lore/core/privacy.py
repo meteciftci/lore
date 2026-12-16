@@ -1,6 +1,8 @@
 """Reject recognizable secrets without echoing their values."""
 
+import json
 import re
+from base64 import urlsafe_b64decode
 
 from .records import FRONTMATTER
 
@@ -8,6 +10,11 @@ from .records import FRONTMATTER
 class PrivacyError(ValueError):
     pass
 
+
+_JWT = re.compile(
+    r"(?<![A-Za-z0-9_.-])[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"
+    r"(?![A-Za-z0-9_-]|\.[A-Za-z0-9_-])"
+)
 
 _PATTERNS = (
     ("private key", re.compile(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----")),
@@ -30,13 +37,7 @@ _PATTERNS = (
         "Bearer token",
         re.compile(r"(?i)\bauthorization[ \t]*:[ \t]*bearer[ \t]+[A-Za-z0-9._~+/-]+=*"),
     ),
-    (
-        "JWT",
-        re.compile(
-            r"(?<![A-Za-z0-9_.-])[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"
-            r"(?![A-Za-z0-9_-]|\.[A-Za-z0-9_-])"
-        ),
-    ),
+    ("JWT", _JWT),
     (
         "credential assignment",
         re.compile(
@@ -57,9 +58,23 @@ def validate_record_write(text: str, visibility: str) -> None:
     validate_write(text, visibility)
 
 
-def validate_write(text: str, visibility: str) -> None:
+def _has_jwt_header(token):
+    header = token.partition(".")[0]
+    try:
+        decoded = json.loads(urlsafe_b64decode(header + "=" * (-len(header) % 4)))
+    except (ValueError, RecursionError):
+        return False
+    return isinstance(decoded, dict)
+
+
+def validate_write(text: str, visibility: str, *, filesystem_path: bool = False) -> None:
     for label, pattern in _PATTERNS:
-        if pattern.search(text):
+        # Dotted folder names resemble JWTs. Real JWTs carry a JSON header.
+        detected = (
+            any(_has_jwt_header(match[0]) for match in pattern.finditer(text))
+            if filesystem_path and pattern is _JWT else pattern.search(text)
+        )
+        if detected:
             raise PrivacyError(f"Record contains a suspected {label}.")
     if visibility == "normal" and _BLOCK.search(text):
         raise PrivacyError("Normal records cannot contain <private> or <secret> blocks.")

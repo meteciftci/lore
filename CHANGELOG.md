@@ -2,6 +2,12 @@
 
 Lore records notable changes here using the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.1.2] - 2026-12-16
+
+### Changed
+
+- **Ayarlar → Proje eşleştirmeleri** now uses editable rows and a server folder picker with breadcrumbs, Git markers, and Lore project name suggestions. Existing mappings to unavailable folders or folders outside the service user's home stay visible and can be kept or removed.
+
 ## [0.1.1] - 2026-12-16
 
 ### Added

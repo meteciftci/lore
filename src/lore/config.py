@@ -6,6 +6,7 @@ import re
 import tempfile
 import tomllib
 import zoneinfo
+from collections import defaultdict, deque
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from ipaddress import ip_address
@@ -87,6 +88,16 @@ def validate_data_root(root: Path) -> None:
 class ProjectMapping:
     name: str
     paths: tuple[Path, ...]
+
+
+@dataclass(frozen=True)
+class ProjectSettings:
+    mappings: tuple[ProjectMapping, ...]
+    entries: list[dict] | None
+
+
+class ProjectSettingsConflict(ValueError):
+    pass
 
 
 class TimeZoneError(ValueError):
@@ -215,13 +226,9 @@ def default_state_dir() -> Path:
     return user_data_path("lore", appauthor=False)
 
 
-def config_from_values(
-    path: Path, values: dict, *, data_root=None, state_dir=None, initial_root=None,
-) -> Config:
-    _validate_tables(values)
-
+def _project_mappings(path, entries):
     projects = []
-    for entry in values.get("projects", []):
+    for entry in entries:
         name = entry.get("name")
         paths = entry.get("paths")
         if (
@@ -236,6 +243,13 @@ def config_from_values(
                 name, tuple((path.parent / Path(item).expanduser()).resolve() for item in paths)
             )
         )
+    return tuple(projects)
+
+
+def config_from_values(
+    path: Path, values: dict, *, data_root=None, state_dir=None, initial_root=None,
+) -> Config:
+    _validate_tables(values)
 
     server = values.get("server", {})
     search = values.get("search", {})
@@ -251,7 +265,7 @@ def config_from_values(
         state_dir=storage_path(path, values, "state_dir", state_dir, default=default_state_dir()),
         host=server.get("host", values.get("host", "127.0.0.1")),
         port=server.get("port", values.get("port", 8765)),
-        projects=tuple(projects),
+        projects=_project_mappings(path, values.get("projects", [])),
         allowed_hosts=server.get("allowed_hosts", values.get("allowed_hosts", ())),
         search_mode=search.get("mode", "local"),
         model_cache_dir=cache,
@@ -286,13 +300,58 @@ def _toml_value(value):
     return "[" + ", ".join(map(_toml_value, value)) + "]"
 
 
-def save_panel_config(config: Config) -> None:
-    path = config.config_path or default_config_path()
+def _config_bytes(path):
     try:
-        with path.open("rb") as existing:
-            values = tomllib.load(existing)
+        return path.read_bytes()
     except FileNotFoundError:
-        values = {}
+        return None
+
+
+def _project_settings(path, values, fallback):
+    if values is None:
+        return ProjectSettings(fallback, None)
+    _validate_tables(values)
+    entries = values.get("projects", [])
+    return ProjectSettings(_project_mappings(path, entries), entries)
+
+
+def read_panel_projects(config):
+    path = config.config_path or default_config_path()
+    data = _config_bytes(path)
+    values = tomllib.loads(data.decode()) if data is not None else None
+    return _project_settings(path, values, config.projects)
+
+
+def _project_entries(projects, previous):
+    if previous.entries is not None and projects == previous.mappings:
+        return previous.entries
+
+    aliases = defaultdict(deque)
+    for mapping, entry in zip(previous.mappings, previous.entries or []):
+        for path, original in zip(mapping.paths, entry["paths"], strict=True):
+            aliases[mapping.name, path].append(original)
+
+    return [
+        {
+            "name": mapping.name,
+            "paths": [
+                aliases[mapping.name, path].popleft() if aliases[mapping.name, path] else str(path)
+                for path in mapping.paths
+            ],
+        }
+        for mapping in projects
+    ]
+
+
+def save_panel_config(config: Config, expected_projects: ProjectSettings) -> None:
+    path = config.config_path or default_config_path()
+    original = _config_bytes(path)
+    values = tomllib.loads(original.decode()) if original is not None else None
+    current = _project_settings(path, values, expected_projects.mappings)
+    if current != expected_projects:
+        raise ProjectSettingsConflict("Project mappings changed on disk.")
+    entries = _project_entries(config.projects, current)
+    values = values or {}
     search = values.pop("search", {}) | {"mode": config.search_mode}
     values.pop("projects", None)
     values["context_budget"] = config.context_budget
@@ -303,11 +362,9 @@ def save_panel_config(config: Config) -> None:
     lines = [f"{_toml_value(key)} = {_toml_value(value)}" for key, value in values.items()]
     lines.extend(("", "[search]"))
     lines.extend(f"{_toml_value(key)} = {_toml_value(value)}" for key, value in search.items())
-    for mapping in config.projects:
-        lines.extend((
-            "", "[[projects]]", f"name = {_toml_value(mapping.name)}",
-            f"paths = {_toml_value([str(item) for item in mapping.paths])}",
-        ))
+    for entry in entries:
+        lines.extend(("", "[[projects]]"))
+        lines.extend(f"{_toml_value(key)} = {_toml_value(value)}" for key, value in entry.items())
     data = "\n".join(lines) + "\n"
     tomllib.loads(data)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -320,6 +377,8 @@ def save_panel_config(config: Config) -> None:
             file.flush()
             os.fsync(file.fileno())
             file.close()
+            if _config_bytes(path) != original:
+                raise ProjectSettingsConflict("Settings changed on disk.")
             os.replace(temporary, path)
         finally:
             temporary.unlink(missing_ok=True)

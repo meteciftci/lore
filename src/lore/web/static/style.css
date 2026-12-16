@@ -714,3 +714,43 @@ body:not(:has(.rec [data-review-choice])) .review-controls { display: none; }
   .rec:has([data-review-choice]) .rec-body > .btn-row { display: flex; }
   .rec .rec-side > .action-form, .rec .rec-side > .btn-row { display: flex; }
 }
+
+/* Project mappings and server folder picker */
+.mapping-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto;
+  align-items: start;
+  gap: 12px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.mapping-row > *, .mapping-picker { min-width: 0; }
+.mapping-row > .btn-row { align-self: center; }
+.mapping-label { font-size: var(--fs-sm); font-weight: 500; }
+.mapping-row code { overflow-wrap: anywhere; }
+.mapping-picker {
+  margin-inline: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.mapping-picker legend { padding-inline: 6px; font-weight: 600; }
+.mapping-crumbs .btn, .mapping-folders .btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.mapping-crumbs .btn[aria-current] { color: var(--accent); }
+.mapping-folders { list-style: none; padding: 0; margin: 8px 0 12px; }
+.mapping-folders li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+}
+.mapping-folders .btn { justify-content: flex-start; min-width: 0; }
+.mapping-folders .i { flex: none; }
+@media (max-width: 860px) {
+  .mapping-row { grid-template-columns: minmax(0, 1fr); }
+}

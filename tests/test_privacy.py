@@ -17,6 +17,7 @@ from lore.core.privacy import PrivacyError
         ("Authorization: Bearer opaque-fictional-credential", "Bearer token"),
         ("Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmaWN0aW9uIn0.fake", "Bearer token"),
         ("JWT example eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmaWN0aW9uIn0.fake", "JWT"),
+        ("A bare token in a note: abc.def.ghi", "JWT"),
         ("password: hunter2hunter2", "credential assignment"),
         ("passwd=abcdefgh", "credential assignment"),
         ("secret: abcdefgh", "credential assignment"),

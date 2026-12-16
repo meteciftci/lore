@@ -2,9 +2,11 @@ import io
 import json
 import os
 import re
+import tomllib
 import zoneinfo
 from contextlib import closing
 from datetime import UTC, datetime
+from html import unescape
 from pathlib import Path
 from threading import Thread
 from time import time
@@ -14,12 +16,13 @@ import pytest
 from starlette.testclient import TestClient
 
 from lore.auth import token
-from lore.config import load_config
+from lore.config import ProjectMapping, load_config
 from lore.core.records import serialize
 from lore.core.store import Store
 from lore.server import create_app
 from lore.web.actions import row_key
 from lore.web.auth import totp_code
+from lore.web.folder_picker import FolderPicker
 from lore.web.panel_time import PanelTime
 
 ORIGIN = "http://127.0.0.1"
@@ -45,7 +48,7 @@ def client_call(client, bearer, method="initialize", **params):
 
 
 @pytest.fixture
-def vault(tmp_path, monkeypatch):
+def vault(tmp_path, monkeypatch, request):
     monkeypatch.delenv("LORE_DATA_ROOT", raising=False)
     monkeypatch.delenv("LORE_STATE_DIR", raising=False)
     path = tmp_path / "config.toml"
@@ -60,14 +63,23 @@ allowed_hosts = ["vault.test"]
 [search]
 mode = "basic"
 """)
+    if getattr(request, "param", None) == "path aliases":
+        monkeypatch.setenv("HOME", str(tmp_path))
+        (tmp_path / "target").mkdir()
+        (tmp_path / "alias").symlink_to(tmp_path / "target", target_is_directory=True)
+        with path.open("a") as file:
+            file.write('\n[[projects]]\nname = "aliases"\npaths = ["~/alias", "target"]\n')
     config = load_config(path)
     return config, Store(config.data_root)
 
 
 @pytest.fixture(params=[False, True], ids=["plain", "htmx"])
-def panel(vault, request):
+def panel(vault, request, tmp_path):
     config, _ = vault
     app = create_app(config)
+    home = tmp_path / "home"
+    home.mkdir()
+    app.state.panel.folder_picker = FolderPicker(home)
     secret, _, _ = app.state.panel.credentials.configure()
     with TestClient(app, base_url=ORIGIN, follow_redirects=False) as client:
         field = csrf(client.get("/giris"))
@@ -670,16 +682,33 @@ def test_top_level_folder_delete_redirects_to_clean_root_url(vault, panel):
     assert not (config.data_root / "empty").exists()
 
 
-def test_settings_validation_and_runtime_budget(vault, panel, tmp_path):
+def mapping_fields(response):
+    return {
+        name: unescape(value) for name, value in re.findall(
+            r'name="(mapping_draft|project_[0-9]+)" value="([^"]*)"', response.text,
+        )
+    }
+
+
+def mapping_action(post, page, action, **fields):
+    return post("/ayarlar", {
+        "budget": "4000", "mode": "basic", **mapping_fields(page), **fields,
+        "mapping_action": action,
+    })
+
+
+def test_settings_validation_and_runtime_budget(vault, panel):
     config, _ = vault
     client, post, web, hx = panel
-    mapping = f"examples\t{tmp_path / 'checkout'}"
-    form = {"budget": "500", "mode": "local", "mappings": mapping}
+    folder = web.folder_picker.home / "checkout"
+    folder.mkdir()
+    page = mapping_action(post, client.get("/ayarlar"), "add")
+    picked = mapping_action(post, page, "select:0:checkout")
+    assert mapping_fields(picked)["project_0"] == "checkout"
+    form = mapping_fields(picked) | {"budget": "500", "mode": "local", "project_0": "examples"}
     for bad in (
         {"budget": "499"}, {"budget": "32001"}, {"budget": "1.0"},
-        {"mode": "remote"}, {"mappings": "examples\trelative"},
-        {"mappings": "examples\t/one/../two"}, {"mappings": "../name\t/checkout"},
-        {"mappings": mapping + "\n" + mapping},
+        {"mode": "remote"}, {"project_0": "../name"}, {"project_0": ""},
     ):
         assert post("/ayarlar", form | bad).status_code == 422
     saved = post("/ayarlar", form | {"host": "0.0.0.0", "totp": "off"})
@@ -687,13 +716,251 @@ def test_settings_validation_and_runtime_budget(vault, panel, tmp_path):
     assert "Yeniden başlatma gerekir" in client.get(destination(saved)).text
     loaded = load_config(config.config_path)
     assert loaded.context_budget == 500 and loaded.search_mode == "local"
-    assert loaded.projects[0].paths == (tmp_path / "checkout",)
+    assert loaded.projects == (ProjectMapping("examples", (folder,)),)
     assert loaded.host == config.host and loaded.allowed_hosts == config.allowed_hosts
     assert web.agent_service.config.context_budget == 500
     context = client_call(client, token(config.state_dir), "tools/call", name="get_context",
-                          arguments={"cwd": str(tmp_path / "checkout")})
+                          arguments={"cwd": str(folder)})
     assert "Lore context for examples" in context.text
     assert " / 200" in client.get("/kisisel").text
+
+
+def test_mapping_picker_only_lists_visible_real_directories(panel, tmp_path):
+    client, post, web, _ = panel
+    home = web.folder_picker.home
+    repo = home / "work & code"
+    repo.mkdir()
+    (repo / ".git").mkdir()
+    (repo / "child").mkdir()
+    worktree = home / "worktree"
+    worktree.mkdir()
+    (worktree / ".git").write_text("gitdir: PRIVATE-GIT-CONTENT")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "private-directory").mkdir()
+    (home / "link-out").symlink_to(outside, target_is_directory=True)
+    (home / "link-in").symlink_to(repo, target_is_directory=True)
+    (home / ".hidden").mkdir()
+    (home / "secret-file").write_text("PRIVATE-FILE-CONTENT")
+    projects = web.config.data_root / "projects"
+    (projects / "existing-project").mkdir(parents=True)
+    (projects / "not-a-project").write_text("file")
+
+    page = mapping_action(post, client.get("/ayarlar"), "add", budget="7600")
+    assert page.status_code == 200
+    assert page.text.count('class="chip">Git') == 2
+    assert 'value="browse:0:work &amp; code"' in page.text
+    assert 'value="existing-project"' in page.text
+    for secret in ("link-out", "link-in", ".hidden", "secret-file", "private-directory",
+                   "not-a-project", "PRIVATE-GIT-CONTENT", "PRIVATE-FILE-CONTENT"):
+        assert secret not in page.text
+    for path in ("..", "../outside", "work & code/../worktree", "//", str(outside),
+                 "link-out", "link-out/private-directory", "link-in", ".hidden", "secret-file"):
+        for action in ("browse", "select"):
+            rejected = mapping_action(post, page, f"{action}:0:{path}")
+            assert rejected.status_code == 422
+            assert "private-directory" not in rejected.text
+
+    opened = mapping_action(post, page, "browse:0:work & code", budget="7600")
+    assert "Ev dizini" in opened.text and 'aria-current="location">work &amp; code' in opened.text
+    assert 'value="browse:0:work &amp; code/child"' in opened.text
+    assert 'value="7600"' in opened.text
+    picked = mapping_action(post, opened, "select:0:work & code")
+    assert mapping_fields(picked)["project_0"] == repo.name
+    assert 'type="text" id="project-0"' in picked.text
+    assert f"<code>{str(repo).replace('&', '&amp;')}</code>" in picked.text
+    assert not web.saved_config.projects
+
+    draft = mapping_fields(picked)
+    tampered = draft | {"mapping_draft": draft["mapping_draft"].replace(repo.name, "link-out")}
+    assert post("/ayarlar", tampered | {"budget": "4000", "mode": "basic"}).status_code == 422
+    repo.rename(home / "moved")
+    repo.symlink_to(outside, target_is_directory=True)
+    assert post("/ayarlar", draft | {"budget": "4000", "mode": "basic"}).status_code == 422
+    assert not web.saved_config.projects
+    assert client.post(
+        "/ayarlar", data={"mapping_action": "add"}, headers={"Origin": ORIGIN},
+    ).status_code == 403
+    client.cookies.clear()
+    response = client.post("/ayarlar", data=draft | {"mapping_action": "add"},
+                           headers={"Origin": ORIGIN})
+    assert response.status_code == 303 and response.headers["location"] == "/giris"
+
+
+def test_mapping_save_preserves_unavailable_paths_and_rejects_stale_form(vault, panel, tmp_path):
+    config, _ = vault
+    client, post, web, hx = panel
+    home = web.folder_picker.home
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    missing = home / "missing"
+    existing = (ProjectMapping("old", (outside, missing)),)
+    with config.config_path.open("a") as file:
+        file.write(f'\n[[projects]]\nname = "old"\npaths = [{json.dumps(str(outside))}, '
+                   f'{json.dumps(str(missing))}]\n')
+    (home / "new").mkdir()
+
+    page = client.get("/ayarlar")
+    assert str(outside) in page.text and "Ev dizini dışında" in page.text
+    assert str(missing) in page.text and "Dizin bulunamadı veya erişilemiyor" in page.text
+    added = mapping_action(post, page, "add")
+    picked = mapping_action(post, added, "select:2:new")
+    saved = post("/ayarlar", mapping_fields(picked) | {"budget": "4000", "mode": "basic"})
+    assert saved.status_code == (204 if hx else 303)
+    expected = (*existing, ProjectMapping("new", (home / "new",)))
+    assert load_config(config.config_path).projects == expected
+
+    stale = mapping_fields(page) | {"budget": "4000", "mode": "basic"}
+    assert post("/ayarlar", stale).status_code == 409
+    assert load_config(config.config_path).projects == expected
+    page = client.get("/ayarlar")
+    removed = mapping_action(post, page, "remove:0")
+    saved = post("/ayarlar", mapping_fields(removed) | {"budget": "4000", "mode": "basic"})
+    assert saved.status_code == (204 if hx else 303)
+    assert load_config(config.config_path).projects == (ProjectMapping("old", (missing,)), expected[1])
+
+
+def test_mapping_picker_limits_directory_listing(panel, monkeypatch):
+    client, post, web, _ = panel
+    monkeypatch.setattr("lore.web.folder_picker.LIST_LIMIT", 3)
+    for index in range(8):
+        (web.folder_picker.home / f"folder-{index}").mkdir()
+    page = mapping_action(post, client.get("/ayarlar"), "add")
+    assert "Sonraki klasörler" in page.text
+    assert len(re.findall(r'value="browse:0:folder-[0-9]+"', page.text)) == 3
+
+
+def test_settings_preserve_external_project_changes(vault, panel):
+    config, _ = vault
+    client, post, web, hx = panel
+    stale = mapping_fields(client.get("/ayarlar"))
+    with config.config_path.open("a") as file:
+        file.write('\n[[projects]]\nname = "external"\npaths = ["home/checkout"]\n')
+    settings = {"budget": "6000", "mode": "basic"}
+    assert post("/ayarlar", settings | stale).status_code == 409
+
+    fresh = mapping_fields(client.get("/ayarlar"))
+    assert fresh["project_0"] == "external"
+    assert post("/ayarlar", settings | fresh).status_code == (204 if hx else 303)
+    loaded = load_config(config.config_path)
+    assert loaded.context_budget == 6000
+    assert loaded.projects == web.agent_service.config.projects == (
+        ProjectMapping("external", (web.folder_picker.home / "checkout",)),
+    )
+
+
+@pytest.mark.parametrize("vault", ["path aliases"], indirect=True)
+def test_unrelated_settings_preserve_original_project_paths(vault, panel, tmp_path):
+    config, _ = vault
+    client, post, _, hx = panel
+    page = client.get("/ayarlar")
+    data = mapping_fields(page) | {"budget": "6000", "mode": "basic"}
+    assert post("/ayarlar", data).status_code == (204 if hx else 303)
+    saved = tomllib.loads(config.config_path.read_text())
+    assert saved["projects"][0]["paths"] == ["~/alias", "target"]
+    other_target = tmp_path / "other"
+    other_target.mkdir()
+    alias = tmp_path / "alias"
+    alias.unlink()
+    alias.symlink_to(other_target, target_is_directory=True)
+    assert load_config(config.config_path).projects[0].paths == (other_target, tmp_path / "target")
+
+
+def test_picker_supports_symlinked_home(panel, tmp_path):
+    client, post, web, _ = panel
+    home = web.folder_picker.home
+    checkout = home / "checkout"
+    checkout.mkdir()
+    home_alias = tmp_path / "home-alias"
+    home_alias.symlink_to(home, target_is_directory=True)
+    web.folder_picker = FolderPicker(home_alias)
+    page = mapping_action(post, client.get("/ayarlar"), "add")
+    assert page.status_code == 200
+    assert 'value="browse:0:checkout"' in page.text
+    picked = mapping_action(post, page, "select:0:checkout")
+    assert f"<code>{checkout}</code>" in picked.text
+    assert not web.folder_picker.status(checkout)
+
+
+def test_picker_lists_folders_regardless_of_file_scan_order(panel, monkeypatch):
+    client, post, web, _ = panel
+    home = web.folder_picker.home
+    for index in range(5):
+        (home / f"ordinary-file-{index}").touch()
+    (home / "checkout").mkdir()
+    # A deterministic stand-in for a filesystem that yields its files first.
+    real_scandir = os.scandir
+
+    class FilesFirst:
+        def __init__(self, directory):
+            self.entries = real_scandir(directory)
+
+        def __enter__(self):
+            return iter(sorted(self.entries, key=lambda entry: entry.is_dir()))
+
+        def __exit__(self, *_):
+            self.entries.close()
+
+    monkeypatch.setattr("lore.web.folder_picker.SCAN_LIMIT", 3, raising=False)
+    class PickerOS:
+        def __getattr__(self, name):
+            return getattr(os, name)
+
+        scandir = FilesFirst
+
+    monkeypatch.setattr("lore.web.folder_picker.os", PickerOS())
+    page = mapping_action(post, client.get("/ayarlar"), "add")
+    assert 'value="browse:0:checkout"' in page.text
+    assert "ordinary-file-" not in page.text
+
+
+def test_picker_pages_visible_directories_in_name_order(panel, monkeypatch):
+    client, post, web, _ = panel
+    monkeypatch.setattr("lore.web.folder_picker.LIST_LIMIT", 2)
+    for name in ("zebra", "gamma", "Beta", "alpha", "delta"):
+        (web.folder_picker.home / name).mkdir()
+
+    def folders(page):
+        return re.findall(r'value="browse:0:([A-Za-z]+)"', page.text)
+
+    def step(page, direction):
+        button = re.search(rf'value="({direction}:0:[^"]+)"', page.text)
+        assert button is not None
+        relative = re.search(r'name="picker_dir" value="([^"]*)"', page.text)[1]
+        return mapping_action(post, page, unescape(button[1]), picker_dir=unescape(relative))
+
+    page = mapping_action(post, client.get("/ayarlar"), "add")
+    assert folders(page) == ["alpha", "Beta"]
+    second = step(page, "next")
+    assert folders(second) == ["delta", "gamma"]
+    third = step(second, "next")
+    assert folders(third) == ["zebra"]
+    assert 'value="next:0:' not in third.text
+    assert folders(step(third, "previous")) == ["delta", "gamma"]
+    assert folders(step(second, "previous")) == ["alpha", "Beta"]
+
+
+@pytest.mark.parametrize("folder", ["com.example.app", "service.v1.2", "org.example.api/checkout"])
+def test_settings_accept_dotted_folder_paths(panel, folder):
+    client, post, web, hx = panel
+    selected = web.folder_picker.home / folder
+    selected.mkdir(parents=True)
+    added = mapping_action(post, client.get("/ayarlar"), "add")
+    picked = mapping_action(post, added, f"select:0:{folder}")
+    data = mapping_fields(picked) | {"budget": "4000", "mode": "basic"}
+    assert post("/ayarlar", data).status_code == (204 if hx else 303)
+    assert web.saved_config.projects == (ProjectMapping(selected.name, (selected,)),)
+
+
+def test_settings_still_reject_real_tokens_in_folder_names(panel):
+    client, post, web, _ = panel
+    folder = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJmaWN0aW9uIn0.fake"
+    (web.folder_picker.home / folder).mkdir()
+    added = mapping_action(post, client.get("/ayarlar"), "add")
+    picked = mapping_action(post, added, f"select:0:{folder}")
+    data = mapping_fields(picked) | {"budget": "4000", "mode": "basic", "project_0": "checkout"}
+    assert post("/ayarlar", data).status_code == 422
+    assert not web.saved_config.projects
 
 
 def test_panel_time_zone_setting_persists_and_can_reset(vault, panel):
@@ -703,7 +970,7 @@ def test_panel_time_zone_setting_persists_and_can_reset(vault, panel):
     assert '<option value="" selected>Sunucu saat dilimi</option>' in page.text
     assert '<optgroup label="Europe">' in page.text
     assert "data-time-zone-suggestion hidden" in page.text
-    form = {"budget": "4000", "mode": "basic", "mappings": "", "time_zone": "Europe/Istanbul"}
+    form = {"budget": "4000", "mode": "basic", "time_zone": "Europe/Istanbul"}
     assert client.post("/ayarlar", data=form, headers={"Origin": ORIGIN}).status_code == 403
 
     status = 204 if hx else 303
@@ -1107,21 +1374,23 @@ def test_concurrent_reconcile_while_rendering(vault, panel):
     assert not errors and web.data.last_error is None
 
 
-def test_settings_change_updates_project_views_without_restart(vault, panel, tmp_path):
+def test_settings_change_updates_project_views_without_restart(panel):
     client, post, web, _ = panel
     before = web.data.config.projects
-    first = f"examples\t{tmp_path / 'one'}"
-    assert post("/ayarlar", {"budget": "4000", "mode": "basic", "mappings": first}).status_code in {
-        204, 303,
-    }
+    home = web.folder_picker.home
+    (home / "one").mkdir()
+    (home / "two").mkdir()
+    page = mapping_action(post, client.get("/ayarlar"), "add")
+    page = mapping_action(post, page, "select:0:one")
+    form = {"budget": "4000", "mode": "basic", "project_0": "examples"}
+    assert post("/ayarlar", mapping_fields(page) | form).status_code in {204, 303}
     assert web.data.config is web.service.config and web.data.config.projects != before
     assert web.data.project_count() >= 1
-    names = {mapping.name for mapping in web.data.config.projects}
-    assert names == {"examples"}
-    second = f"other-project\t{tmp_path / 'two'}"
-    assert post("/ayarlar", {"budget": "4000", "mode": "basic", "mappings": second}).status_code in {
-        204, 303,
-    }
+    assert {mapping.name for mapping in web.data.config.projects} == {"examples"}
+    page = client.get("/ayarlar")
+    page = mapping_action(post, page, "select:0:two")
+    saved = post("/ayarlar", mapping_fields(page) | form | {"project_0": "other-project"})
+    assert saved.status_code in {204, 303}
     assert {mapping.name for mapping in web.data.config.projects} == {"other-project"}
     assert "other-project" in client.get("/projeler").text
 

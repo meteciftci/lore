@@ -12,7 +12,7 @@ from urllib.parse import quote, urlencode
 
 from starlette.responses import RedirectResponse, Response, StreamingResponse
 
-from lore.config import ProjectMapping, TimeZoneError
+from lore.config import ProjectSettingsConflict, TimeZoneError, read_panel_projects
 from lore.core.privacy import PrivacyError
 from lore.core.store import (
     ConflictError,
@@ -22,6 +22,9 @@ from lore.core.store import (
     UnsafePathError,
 )
 
+from .auth import random_token
+from .folder_picker import FolderPicker, project_suggestions
+from .mapping_form import MappingForm
 from .preview import render_preview
 
 _FORMS = {
@@ -118,6 +121,8 @@ class PanelActions:
     def init_actions(self):
         self.limits = OrderedDict()
         self.saved_config = self.config
+        self.folder_picker = FolderPicker(Path.home())
+        self.mapping_form = MappingForm(random_token().encode())
         self.env.globals.update(row_key=row_key, note_types=_TYPES, filename=_filename)
 
     def _limited(self, request, action):
@@ -439,50 +444,125 @@ class PanelActions:
                         headers={"Content-Disposition":
                                  f"attachment; filename*=UTF-8''{quote(note.path.name)}"})
 
+    def mapping_context(self, csrf, saved, draft=None):
+        warning = ""
+        if draft is None:
+            try:
+                settings = read_panel_projects(saved)
+                draft = self.mapping_form.rows(settings.mappings), self.mapping_form.revision(settings)
+            except (ValueError, RuntimeError):
+                draft = self.mapping_form.rows(saved.projects), ""
+                warning = "Yapılandırma dosyasındaki proje eşleştirmeleri okunamadı."
+        rows, revision = draft
+        return {
+            "mapping_warning": warning,
+            "mapping_rows": [
+                (name, path, self.folder_picker.status(path) if path is not None else "")
+                for name, path in rows
+            ],
+            "mapping_draft": self.mapping_form.encode(csrf, rows, revision),
+            "project_suggestions": project_suggestions(self.config.data_root),
+        }
+
+    def _validate_project_name(self, name):
+        name = _valid_text(name, 100, required=True)
+        if self.service.store.relative_path(name).parts != (name,):
+            raise ValueError
+        return name
+
+    def _mapping_action(self, rows, action, picker_dir):
+        command, _, value = action.partition(":")
+        if action == "add":
+            if len(rows) >= 100:
+                raise ValueError
+            rows.append(("", None))
+            return dict(index=len(rows) - 1, **self.folder_picker.browse(""))
+        if action == "cancel":
+            return None
+        row, _, relative = value.partition(":")
+        if not re.fullmatch(r"[0-9]{1,4}", row) or int(row) >= len(rows):
+            raise ValueError
+        index = int(row)
+        if command == "remove":
+            rows.pop(index)
+        elif command == "browse":
+            return dict(index=index, **self.folder_picker.browse(relative))
+        elif command in {"previous", "next"}:
+            if not relative:
+                raise ValueError
+            cursor = {"before" if command == "previous" else "after": relative}
+            return dict(index=index, **self.folder_picker.browse(picker_dir, **cursor))
+        elif command == "select":
+            path = self.folder_picker.select(relative)
+            name, previous = rows[index]
+            if not name.strip() or (previous is not None and name == previous.name):
+                name = path.name
+            rows[index] = name, path
+        else:
+            raise ValueError
+        return None
+
     def settings(self, request):
         form = request.state.fields
+        action = form.get("mapping_action")
+        draft = None
         try:
+            if "mapping_draft" in form:
+                draft = self.mapping_form.decode(request.state.session.csrf, form)
+            if action is not None:
+                if draft is None:
+                    raise ValueError
+                picker = self._mapping_action(draft[0], action, form.get("picker_dir", ""))
+                context = self.page_context(request, "/ayarlar", form=form, mapping_draft=draft)
+                return self.render("ayarlar", **context, submitted=form, picker=picker)
+
             budget_value = form.get("budget", "")
             if not re.fullmatch(r"[0-9]{3,5}", budget_value):
                 raise ValueError
-            budget = int(budget_value)
-            projects = {}
-            seen = set()
-            for line in form.get("mappings", "").splitlines():
-                if not line.strip():
-                    continue
-                name, sep, value = line.partition("\t")
-                name = _valid_text(name, 100, required=True)
-                value = _valid_text(value, 1024, required=True)
-                path = Path(value).expanduser()
-                if not sep or not path.is_absolute() or ".." in path.parts:
-                    raise ValueError
-                if len(self.service.store.relative_path(name).parts) != 1:
-                    raise ValueError
-                path = path.resolve()
-                if path in seen:
-                    raise ValueError
-                seen.add(path)
-                projects.setdefault(name, []).append(path)
-            if len(seen) > 100:
-                raise ValueError
-            mappings = tuple(ProjectMapping(name, tuple(paths)) for name, paths in projects.items())
             with self.service.panel_lock:
-                time_zone = form.get("time_zone", self.saved_config.time_zone) or None
-                zone_changed = time_zone != self.saved_config.time_zone
+                saved = self.saved_config
+                current = read_panel_projects(saved)
+                projects = current.mappings
+                if draft is not None:
+                    rows, revision = draft
+                    if revision != self.mapping_form.revision(current):
+                        raise ProjectSettingsConflict
+                    projects = self.mapping_form.projects(
+                        rows, projects, self.folder_picker, self._validate_project_name,
+                    )
+                time_zone = form.get("time_zone", saved.time_zone) or None
+                zone_changed = time_zone != saved.time_zone
+                projects_changed = projects != current.mappings
                 config = self.service.panel_settings(
-                    budget, form.get("mode", ""), mappings, time_zone=time_zone,
+                    int(budget_value), form.get("mode", ""), projects, time_zone=time_zone,
+                    expected_projects=current,
                 )
                 self.saved_config = config
                 # The running embedding worker keeps its startup mode until restart.
                 live = replace(config, search_mode=self.config.search_mode)
                 self.config = self.service.config = self.agent_service.config = live
-        except (ValueError, RuntimeError) as exc:
-            context = self.page_context(request, "/ayarlar", form=form)
-            error = ("Saat dilimini kontrol edin." if isinstance(exc, TimeZoneError)
-                     else "Bütçe, arama modu veya proje eşleştirmelerini kontrol edin.")
-            return self.render("ayarlar", 422, **context, submitted=form, error=error)
-        return _redirect("/ayarlar#genel" if zone_changed else "/ayarlar#butce", request)
+        except ProjectSettingsConflict:
+            context = self.page_context(request, "/ayarlar", form=form, mapping_draft=draft)
+            return self.render(
+                "ayarlar", 409, **context, submitted=form,
+                error="Ayarlar değişti. Sayfayı yeniden yükleyin.",
+            )
+        except (ValueError, RuntimeError, KeyError) as exc:
+            if isinstance(exc, TimeZoneError):
+                error = "Saat dilimini kontrol edin."
+            elif action is not None:
+                error = "Dizin açılamadı veya eşleştirme değiştirilemedi."
+            else:
+                error = "Bütçe, arama modu veya proje eşleştirmelerini kontrol edin."
+        except OSError:
+            if action is None:
+                raise
+            error = "Dizin açılamadı veya hizmet kullanıcısının erişim izni yok."
+        else:
+            section = "genel" if zone_changed else "tab-projeler" if projects_changed else "butce"
+            return _redirect(f"/ayarlar#{section}", request)
+        context = self.page_context(request, "/ayarlar", form=form, mapping_draft=draft)
+        return self.render("ayarlar", 422, **context, submitted=form, error=error)
 
     def rotate(self, request):
         with self.service.panel_lock:

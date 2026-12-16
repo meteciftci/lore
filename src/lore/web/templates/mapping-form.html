@@ -1,0 +1,65 @@
+{% from '_components.html' import icon %}
+{% macro action(label, value, classes='sm', glyph='', current=false) %}
+<button type="submit" class="btn {{ classes }}" name="mapping_action" value="{{ value }}"
+        formaction="/ayarlar#tab-projeler" formnovalidate{% if current %} aria-current="location"{% endif %}>{% if glyph %}{{ icon(glyph) }}{% endif %}{{ label }}</button>
+{% endmacro %}
+{% if mapping_warning %}<p class="small muted" role="alert">{{ mapping_warning }}</p>{% endif %}
+<input type="hidden" name="mapping_draft" value="{{ mapping_draft }}">
+{% if picker %}
+{% set browse = 'browse:' ~ picker.index ~ ':' %}
+<fieldset class="mapping-picker mt-12">
+  <legend>Klasör seç · {{ picker.index + 1 }}. eşleştirme</legend>
+  <input type="hidden" name="picker_dir" value="{{ picker.relative }}">
+  <nav class="btn-row mapping-crumbs" aria-label="Klasör yolu">
+    {{ action('Ev dizini', browse, 'sm ghost', current=not picker.crumbs) }}
+    {% for name, relative in picker.crumbs %}
+      {{ action(name, browse ~ relative, 'sm ghost', current=loop.last) }}
+    {% endfor %}
+    {% if picker.git %}<span class="chip">Git</span>{% endif %}
+  </nav>
+  {% if picker.folders %}
+    <ul class="mapping-folders">
+    {% for name, relative, git in picker.folders %}
+      <li>{{ action(name, browse ~ relative, 'sm ghost', 'folder') }}{% if git %}<span class="chip">Git</span>{% endif %}</li>
+    {% endfor %}
+    </ul>
+  {% else %}
+    <p class="small muted">Listelenecek alt klasör yok.</p>
+  {% endif %}
+  {% if picker.previous or picker.next %}
+  <nav class="btn-row mb-12" aria-label="Klasör sayfaları">
+    {% if picker.previous %}{{ action('Önceki klasörler', 'previous:' ~ picker.index ~ ':' ~ picker.previous) }}{% endif %}
+    {% if picker.next %}{{ action('Sonraki klasörler', 'next:' ~ picker.index ~ ':' ~ picker.next) }}{% endif %}
+  </nav>
+  {% endif %}
+  <div class="btn-row">
+    {{ action('Bu klasörü seç', 'select:' ~ picker.index ~ ':' ~ picker.relative, 'sm primary') }}
+    {{ action('Vazgeç', 'cancel', 'sm ghost') }}
+  </div>
+</fieldset>
+{% endif %}
+<datalist id="project-suggestions">
+  {% for name in project_suggestions %}<option value="{{ name }}"></option>{% endfor %}
+</datalist>
+<div class="mapping-rows mt-12">
+{% for name, path, status in mapping_rows %}
+  <div class="mapping-row">
+    <div class="field">
+      <label for="project-{{ loop.index0 }}">Proje adı</label>
+      <input type="text" id="project-{{ loop.index0 }}" name="project_{{ loop.index0 }}" value="{{ name }}" list="project-suggestions" maxlength="100">
+    </div>
+    <div class="field">
+      <span class="mapping-label">Klasör yolu</span>
+      {% if path is not none %}<code>{{ path }}</code>{% else %}<span class="small muted">Klasör seçilmedi</span>{% endif %}
+      {% if status %}<span class="hint">{{ status }}</span>{% endif %}
+    </div>
+    <div class="btn-row">
+      {{ action('Klasör değiştir' if path is not none else 'Klasör seç', 'browse:' ~ loop.index0 ~ ':', 'sm') }}
+      {{ action('Kaldır', 'remove:' ~ loop.index0, 'sm danger-ghost') }}
+    </div>
+  </div>
+{% else %}
+  <p class="small muted">Proje eşleştirmesi yok.</p>
+{% endfor %}
+</div>
+<div class="btn-row mt-12">{{ action('Eşleştirme ekle', 'add', glyph='plus') }}</div>

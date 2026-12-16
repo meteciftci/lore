@@ -160,7 +160,7 @@ def test_settings_tab_fragments_and_shared_form(panel):
     for section in sections:
         assert f'id="settings-{section}" href="#tab-{section}"' in tabs
         assert f'<h2 id="{section}">' in form
-    for name in ("csrf", "mode", "budget", "mappings"):
+    for name in ("csrf", "mode", "budget", "mapping_draft"):
         assert f'name="{name}"' in form
     assert "Kaydet</button>" in form.rsplit("</section>", 1)[1]
 

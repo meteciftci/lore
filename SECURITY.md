@@ -2,7 +2,11 @@
 
 ## Supported versions
 
-Submit reports against the current release, 0.1.1, or current source. Include the version or commit in your report.
+Submit reports against the current release, 0.1.2, or current source. Include the version or commit in your report.
+
+## Directory listing
+
+The authenticated panel folder picker exposes visible directory names and Git repository markers within the service user's home, subject to OS permissions. It skips symbolic links, hidden directories, and files, and caps each page at 200 directories. Browsing and selecting use same-origin, CSRF-protected forms. Settings display paths from existing mappings even when those paths are outside the picker.
 
 ## Reporting a vulnerability
 

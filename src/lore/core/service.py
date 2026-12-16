@@ -436,18 +436,21 @@ class Service:
         self._require_panel()
         return export_markdown(self.store, self._panel_credentials())
 
-    def panel_settings(self, budget, search_mode, projects, *, time_zone):
+    def panel_settings(self, budget, search_mode, projects, *, time_zone, expected_projects):
         self._require_panel()
         for project in projects:
             self._check_panel_credentials(project.name, *map(str, project.paths))
-            validate_write(project.name, "normal")
+            validate_write(
+                project.name, "normal",
+                filesystem_path=any(project.name == path.name for path in project.paths),
+            )
             for path in project.paths:
-                validate_write(str(path), "normal")
+                validate_write(str(path), "normal", filesystem_path=True)
         config = replace(
             self.config, context_budget=budget, search_mode=search_mode, projects=projects,
             time_zone=time_zone,
         )
-        save_panel_config(config)
+        save_panel_config(config, expected_projects)
         return config
 
     def panel_token_status(self):
