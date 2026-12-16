@@ -19,6 +19,10 @@ lore update --version 0.2.0 --yes
 lore update --yes-without-rollback
 ```
 
+`--yes-without-rollback` also skips the confirmation prompt.
+
+Only the Lore wheel is cached. Installing or rolling back still resolves Python dependencies from PyPI or uv's cache, so a rollback is not guaranteed to work offline.
+
 Before changing the installation, `lore update` performs these steps:
 
 1. Verifies that Lore is running from a `uv tool` release installation (refusing source checkouts and installs made from a local directory with `uv tool install .`) and preserves a custom `UV_TOOL_DIR` when detected via `uv-receipt.toml`.

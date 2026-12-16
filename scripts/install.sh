@@ -159,9 +159,9 @@ else
     STATE_DIR="${XDG_DATA_HOME:-${HOME}/.local/share}/lore"
 fi
 WHEELS_DIR="${STATE_DIR}/wheels"
+[ ! -L "$WHEELS_DIR" ] || die "Refusing to use symlinked wheel directory: $WHEELS_DIR"
 mkdir -p "$STATE_DIR" "$WHEELS_DIR"
 chmod 700 "$STATE_DIR" "$WHEELS_DIR"
-[ ! -L "$WHEELS_DIR" ] || die "Refusing to use symlinked wheel directory: $WHEELS_DIR"
 
 DEST_WHEEL="${WHEELS_DIR}/${WHEEL}"
 [ ! -L "$DEST_WHEEL" ] || die "Refusing to overwrite symlinked wheel: $DEST_WHEEL"
