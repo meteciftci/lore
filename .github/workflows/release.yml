@@ -8,6 +8,9 @@ on:
 permissions:
   contents: write
 
+env:
+  # System interpreters may lack SQLite extension loading.
+  UV_PYTHON_PREFERENCE: only-managed
 jobs:
   release:
     runs-on: ubuntu-latest

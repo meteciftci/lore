@@ -170,7 +170,7 @@ cp "$WHEEL_FILE" "$STAGED_WHEEL"
 chmod 600 "$STAGED_WHEEL"
 mv -f "$STAGED_WHEEL" "$DEST_WHEEL"
 
-uv tool install --force --python 3.13 "$DEST_WHEEL"
+uv tool install --force --python-preference only-managed --python 3.13 "$DEST_WHEEL"
 
 printf '\nLore %s is installed.\n\nNext steps:\n' "$VERSION"
 if ! command -v lore >/dev/null 2>&1; then

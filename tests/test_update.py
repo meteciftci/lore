@@ -414,8 +414,9 @@ def test_full_update_caches_wheels_passes_uv_tool_dir_and_never_auto_runs_agents
 
     # UV_TOOL_DIR was passed to uv tool install.
     uv_cmd, uv_env = commands[0]
-    assert uv_cmd[:6] == ["/fake/uv", "tool", "install", "--force", "--python", "3.13"]
-    assert Path(uv_cmd[6]) == wheels_dir / "lore_memory-0.2.0-py3-none-any.whl"
+    assert uv_cmd[:8] == ["/fake/uv", "tool", "install", "--force",
+                          "--python-preference", "only-managed", "--python", "3.13"]
+    assert Path(uv_cmd[8]) == wheels_dir / "lore_memory-0.2.0-py3-none-any.whl"
     assert uv_env is not None and uv_env["UV_TOOL_DIR"] == str(custom_tool_dir)
 
     assert commands[1][0] == ["/fake/lore", "service", "install", "--with-backup"]

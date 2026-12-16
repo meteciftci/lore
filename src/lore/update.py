@@ -396,10 +396,10 @@ def _not_uv_tool_message() -> str:
         "source checkout or an install made with `uv tool install .`).\n"
         "To update a source checkout:\n"
         "  git pull && uv sync\n"
-        "  (or `git pull && uv tool install --force --python 3.13 .`)\n"
+        "  (or `git pull && uv tool install --force --python-preference only-managed --python 3.13 .`)\n"
         "To migrate to a release install:\n"
         f"  Download a release from {RELEASES_PAGE} or run `sh scripts/install.sh`, then run:\n"
-        "  uv tool install --force --python 3.13 <wheel-url>"
+        "  uv tool install --force --python-preference only-managed --python 3.13 <wheel-url>"
     )
 
 
@@ -412,7 +412,8 @@ def _run_uv_install(
 ) -> None:
     try:
         result = runner(
-            [uv_bin, "tool", "install", "--force", "--python", "3.13", str(wheel_path)],
+            [uv_bin, "tool", "install", "--force", "--python-preference", "only-managed",
+             "--python", "3.13", str(wheel_path)],
             check=False,
             capture_output=True,
             text=True,

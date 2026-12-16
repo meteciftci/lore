@@ -21,7 +21,7 @@ sh scripts/install.sh --version 0.2.0
 You can also install a release wheel directly from [GitHub Releases](https://github.com/meteciftci/lore/releases) with `uv`:
 
 ```sh
-uv tool install --force --python 3.13 \
+uv tool install --force --python-preference only-managed --python 3.13 \
   https://github.com/meteciftci/lore/releases/download/v0.2.0/lore_memory-0.2.0-py3-none-any.whl
 ```
 
@@ -34,7 +34,7 @@ From a local clone of the repository:
 ```sh
 git clone https://github.com/meteciftci/lore.git
 cd lore
-uv tool install --python 3.13 .
+uv tool install --python-preference only-managed --python 3.13 .
 ```
 
 For local development inside the repository checkout, use `uv sync` and run commands with `uv run lore ...`.

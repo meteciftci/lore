@@ -6,6 +6,7 @@ import hashlib
 import os
 import re
 import stat
+import sys
 import unicodedata
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
@@ -85,16 +86,19 @@ def _slug(title: str) -> str:
 
 
 def _rename_directory(source_parent: int, source: str, target_parent: int, target: str) -> None:
-    # Unlike os.rename, this Linux operation rejects even an empty existing target atomically.
+    # Unlike os.rename, these operations reject even an empty existing target atomically.
+    # Linux has renameat2(RENAME_NOREPLACE); macOS has renameatx_np(RENAME_EXCL).
+    name, exclusive = (
+        ("renameatx_np", 0x4) if sys.platform == "darwin" else ("renameat2", 0x1)
+    )
     try:
-        rename = ctypes.CDLL(None, use_errno=True).renameat2
+        rename = getattr(ctypes.CDLL(None, use_errno=True), name)
     except AttributeError:
         raise OSError(errno.ENOSYS, "Exclusive directory renames are unavailable.") from None
     rename.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint)
     rename.restype = ctypes.c_int
-    rename_noreplace = 1
     if rename(source_parent, os.fsencode(source), target_parent, os.fsencode(target),
-              rename_noreplace) != 0:
+              exclusive) != 0:
         code = ctypes.get_errno()
         raise OSError(code, os.strerror(code))
 

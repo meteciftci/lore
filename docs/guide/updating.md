@@ -29,7 +29,7 @@ Before changing the installation, `lore update` performs these steps:
 2. Fetches release metadata, `SHA256SUMS`, and the target wheel over HTTPS (rejecting non-HTTPS redirects, unexpected asset names, oversized downloads, checksum mismatches, and downgrades unless `--version` is given) and stores the verified wheel in `<state_dir>/wheels/` (mode `0700`).
 3. Ensures a verified wheel for the currently installed version is cached in `<state_dir>/wheels/` so rollback does not have to download the previous Lore wheel after a failure. If the current version's wheel is neither cached nor downloadable, Lore aborts unless you pass `--yes-without-rollback`.
 4. Creates a normal [backup](backup-restore.md) of your vault and configuration.
-5. Installs the verified wheel with `uv tool install --force --python 3.13 <wheel>`. If Lore's systemd user service is installed, reinstalls the service unit (preserving `--with-backup` when the backup timer is installed), restarts `lore.service`, reinstalls `lore-tools-update.timer` if present, and checks `/health` for the new version.
+5. Installs the verified wheel with `uv tool install --force --python-preference only-managed --python 3.13 <wheel>`. If Lore's systemd user service is installed, reinstalls the service unit (preserving `--with-backup` when the backup timer is installed), restarts `lore.service`, reinstalls `lore-tools-update.timer` if present, and checks `/health` for the new version.
 6. If installation, unit restart, or `/health` verification fails, rolls back using the cached wheel for the previous version, restarts the service, and prints the pre-update backup path.
 7. Runs `lore agents status` to report any drifted agent integrations and prints `lore agents install` so you can review and refresh manually without overwriting custom URLs or hand edits.
 
@@ -46,7 +46,7 @@ If you installed the checkout as a `uv tool`, reinstall it from the updated dire
 
 ```sh
 git pull
-uv tool install --force --python 3.13 .
+uv tool install --force --python-preference only-managed --python 3.13 .
 ```
 
-To migrate from a source checkout to a release installation, download a verified release with `scripts/install.sh` or install the release wheel URL with `uv tool install --force --python 3.13 <wheel-url>`. See [installation](install.md) for details.
+To migrate from a source checkout to a release installation, download a verified release with `scripts/install.sh` or install the release wheel URL with `uv tool install --force --python-preference only-managed --python 3.13 <wheel-url>`. See [installation](install.md) for details.

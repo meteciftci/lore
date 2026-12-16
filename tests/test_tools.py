@@ -322,6 +322,7 @@ def test_short_secret_like_environment_flags_do_not_corrupt_version(sandbox, mon
     assert read_tool_state(config.state_dir)["fixture"]["new_version"] == "2.1.3"
 
 
+@pytest.mark.skipif(not Path("/usr/bin/timeout").exists(), reason="systemd units are Linux only")
 def test_generated_service_launches_fake_python_whose_path_contains_equals(
     sandbox, tmp_path, monkeypatch,
 ):
