@@ -197,6 +197,29 @@ def json_hook(path: Path, event: str, matcher: str, handler: dict) -> Component:
     return Component("hook", path, add, remove)
 
 
+def _split_block(text: str, table: str) -> tuple[str, str]:
+    """Move tables that another program wrote inside our markers back outside them.
+
+    Codex rewrites its own config and appends tables before trailing comments, which puts
+    them between the Lore markers. Returns the text with a clean block and the moved part.
+    """
+    span = _span(text, TOML_BEGIN, TOML_END, fences=False)
+    if span is None:
+        return text, ""
+    lines = text[span[0] : span[1]].splitlines(keepends=True)
+    for index, line in enumerate(lines[1:-1], 1):
+        header = line.strip()
+        if header.startswith("[") and header != f"[{table}]" and not header.startswith(
+            f"[{table}."
+        ):
+            while not lines[index - 1].strip():  # blank separator belongs to the other table
+                index -= 1
+            own = "".join(lines[:index]) + lines[-1]
+            foreign = "".join(lines[index:-1])
+            return text[: span[0]] + own + foreign + text[span[1] :], foreign
+    return text, ""
+
+
 def toml_block(path: Path, name: str, table: str, body: str) -> Component:
     """Own a marked block that defines `table` (for example `mcp_servers.lore`)."""
     managed = f"{TOML_BEGIN}\n[{table}]\n{body}\n{TOML_END}\n"
@@ -208,7 +231,8 @@ def toml_block(path: Path, name: str, table: str, body: str) -> Component:
             raise ConfigError("The file is not valid TOML.") from None
 
     def add(text):
-        text = text or ""
+        original = text or ""
+        text, foreign = _split_block(original, table)
         rest = remove_block(text, TOML_BEGIN, TOML_END, fences=False)
         validate(rest)
         found = tomllib.loads(rest)
@@ -218,11 +242,14 @@ def toml_block(path: Path, name: str, table: str, body: str) -> Component:
             raise ConfigError(f"[{table}] already exists and is not managed by Lore.")
         result = add_block(text, managed, TOML_BEGIN, TOML_END, fences=False)
         validate(result)
-        return result
+        # A correct block with foreign tables inside is installed; do not rewrite the file.
+        return original if foreign and result == text else result
 
-    return Component(
-        name, path, add, lambda text: remove_block(text, TOML_BEGIN, TOML_END, fences=False)
-    )
+    def remove(text):
+        clean, _ = _split_block(text or "", table)
+        return remove_block(clean, TOML_BEGIN, TOML_END, fences=False)
+
+    return Component(name, path, add, remove)
 
 
 def script(path: Path, content: str) -> Component:
