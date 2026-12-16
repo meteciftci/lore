@@ -36,6 +36,12 @@ def main(argv: list[str] | None = None) -> int:
     agents.add_argument("--dry-run", action="store_true", help="Show the changes without writing.")
     agents.add_argument("--home", type=Path, help="Use this directory instead of the home folder.")
     agents.add_argument("--url", help="Server origin the agents use (default: from the config).")
+    tools = subcommands.add_parser("tools", help="Maintain external agent CLIs.")
+    tool_actions = tools.add_subparsers(dest="action", required=True)
+    for action in ("status", "update", "list"):
+        tool_actions.add_parser(action)
+    timer = tool_actions.add_parser("timer", help="Manage the nightly systemd user timer.")
+    timer.add_argument("timer_action", choices=("install", "uninstall"))
     subcommands.add_parser("init", help="Initialize the vault and MCP token.")
     doctor = subcommands.add_parser("doctor", help="Check this Lore installation.")
     doctor.add_argument("--json", action="store_true", help="Print a machine-readable report.")
@@ -70,6 +76,19 @@ def main(argv: list[str] | None = None) -> int:
             from lore.systemd import uninstall
 
             return uninstall()
+        if args.command == "tools" and args.action == "timer" and args.timer_action == "uninstall":
+            from lore.systemd import uninstall_tools_timer
+
+            return uninstall_tools_timer()
+        if args.command == "tools":
+            from lore.tools import command, load_tools_config
+
+            config = load_tools_config()
+            if args.action == "timer":
+                from lore.systemd import install_tools_timer
+
+                return install_tools_timer(config)
+            return command(config, args.action)
         config = load_config()
         if args.command == "backup":
             from lore.backup import create_backup

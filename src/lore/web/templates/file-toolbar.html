@@ -1,10 +1,10 @@
-{% from '_components.html' import button, link, post, record_link %}
-<div class="toolbar" role="toolbar" aria-label="Seçili dosyalar" id="files-toolbar"{% if oob %} hx-swap-oob="true"{% endif %}><span class="selection-count small"><b>{{ 1 if selected else 0 }} seçili</b></span><span class="sep"></span>
-{% if selected %}
+{% from '_components.html' import link, post, record_link %}
+<div class="toolbar" role="toolbar" aria-label="Seçili dosyalar" id="files-toolbar"{% if oob %} hx-swap-oob="true"{% endif %}><span class="selection-count small"><b>{{ 1 if selected else 0 }} seçili</b></span>
+{% if selected %}<span class="sep"></span>
 {{ link('Aç', record_link(selected), 'sm ghost', 'edit') }}
 {{ link('Yeniden adlandır', '#yeniden-adlandir', 'sm ghost', 'filepen') }}
 {{ link('Taşı', '#tasi', 'sm ghost', 'move') }}
 {{ post(selected, 'archive', 'files', 'Arşivle', csrf, 'sm ghost', 'archive', folder=folder) }}
 {{ link('Sil', '#trash-' ~ row_key(selected), 'sm danger', 'trash') }}
-{% else %}{{ button('Aç', 'sm ghost', 'edit') }}{{ button('Yeniden adlandır', 'sm ghost', 'filepen') }}{{ button('Taşı', 'sm ghost', 'move') }}{{ button('Arşivle', 'sm ghost', 'archive') }}{{ button('Sil', 'sm danger', 'trash') }}{% endif %}
+{% endif %}
 </div>

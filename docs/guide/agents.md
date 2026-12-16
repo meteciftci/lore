@@ -35,3 +35,5 @@ The hook injects context and memory instructions. On failure it exits without bl
 After rotating the token with `lore token --rotate` or from the panel, run `lore agents install --agent agy` to replace agy's static header. Claude Code and Codex use helpers that read the current token file. Reconnect any client using an old header and update any manually configured static tokens. Rerun installation if an upgrade changes the executable path baked into the client files.
 
 Preview removal with `lore agents uninstall --dry-run`. Run `lore agents uninstall` for all detected adapters or `lore agents uninstall --agent codex` for one. Lore removes its managed entries and blocks. It removes an entire file only if its manifest records that Lore created it, the file is eligible for removal, and no user configuration remains.
+
+See [external CLI updates](tool-updates.md) for version checks and nightly maintenance.

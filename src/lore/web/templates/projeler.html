@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
-{% from '_components.html' import button, empty, icon, project_link, src %}
+{% from '_components.html' import empty, icon, project_link, src %}
 {% block content %}
-<div class="page-head"><div><h1>Projeler</h1><p class="lede">Proje, çalışma dizini veya Git kökü eşleştirmesiyle tanınır. Eşleşme yoksa ajan genel hafızayı kullanır.</p></div><div class="actions"><a class="btn" href="/ayarlar#projeler">{{ icon('link') }}Eşleştirmeler</a>{{ button('Yeni proje', 'primary', 'plus') }}</div></div>
+<div class="page-head"><div><h1>Projeler</h1><p class="lede">Proje, çalışma dizini veya Git kökü eşleştirmesiyle tanınır. Eşleşme yoksa ajan genel hafızayı kullanır.</p></div><div class="actions"><a class="btn" href="/ayarlar#projeler">{{ icon('link') }}Eşleştirmeler</a></div></div>
 {% if projects %}
 <div class="table-wrap"><table><thead><tr><th>Proje</th><th class="num">Açık görev</th><th class="num">Karar</th><th>Son oturum</th><th><span class="sr-only">Eylem</span></th></tr></thead><tbody>
 {% for project in projects %}<tr><td><a class="semibold mono" href="{{ project_link(project.name) }}">{{ project.name }}</a>

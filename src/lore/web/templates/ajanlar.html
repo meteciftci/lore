@@ -1,17 +1,26 @@
 {% extends 'base.html' %}
-{% from '_components.html' import button, empty, icon, hidden, link, submit %}
+{% from '_components.html' import icon, hidden, link, submit %}
 {% block content %}
-<div class="page-head"><div><h1>Ajanlar</h1><p class="lede">Ajanlar Lore’u MCP üzerinden kullanır.</p></div><div class="actions">{{ button('Yeniden tara', '', 'search') }}</div></div>
+{% set part_labels = {'mcp': 'MCP', 'helper': 'MCP yardımcısı', 'hook': 'Oturum kancası', 'instructions': 'Talimatlar'} %}
+{% set part_states = {'installed': 'Kurulu', 'missing': 'Kurulu değil', 'drifted': 'Yapılandırma farklı'} %}
+{% set update_results = {'updated': 'Güncellendi', 'unchanged': 'Sürüm aynı', 'skipped: running': 'Atlandı · ajan çalışıyor', 'disabled': 'Devre dışı', 'missing': 'CLI bulunamadı', 'timeout': 'Zaman aşımı', 'version check failed': 'Sürüm doğrulanamadı', 'could not start': 'Başlatılamadı', 'unsafe executable': 'Güvenli olmayan çalıştırılabilir dosya'} %}
+<div class="page-head"><h1>Ajanlar</h1><div class="actions">{{ link('Yeniden tara', '/ajanlar', '', 'search') }}</div></div>
 <div class="mb-16 card"><h2>Genel MCP bağlantısı</h2>
-<div class="codebox"><code>{{ mcp_address }}</code>{{ button('Kopyala', 'sm ghost', 'copy') }}</div>
+<div class="codebox"><code>{{ mcp_address }}</code></div>
 <p class="mt-8 small muted">Streamable HTTP · ortak MCP token’ı</p>
 {% include 'token-rotation.html' %}</div>
-{% if config.agents %}<div class="grid g3">{% for agent in config.agents %}
-<div class="card agent"><div class="agent-h"><span class="mono-badge">{{ source(agent)[0] }}</span><div><h3>{{ source(agent)[1] }}</h3></div><span class="state">yapılandırıldı</span></div>
-<dl class="kv"><dt>Bağlantı</dt><dd>MCP · Streamable HTTP</dd></dl>
-<div class="btn-row">{{ button('Bağlantıyı test et', 'sm', 'pulse') }}{{ button('Yeniden kur', 'sm ghost', 'restore') }}{{ button('Kaldır', 'sm danger', 'x') }}</div><p class="mt-8 xs faint">Aşama 5</p></div>
-{% endfor %}</div>
-{% else %}<div class="section-h"><h2>Ajanlar</h2></div>{{ empty('Yapılandırılmış ajan yok', 'Ajan testleri Aşama 5’te açılacak.', 'plug') }}{% endif %}
+<div class="grid g3">
+{% for agent in agents %}
+<section class="card agent" aria-labelledby="agent-{{ agent.name }}">
+<div class="agent-h"><span class="mono-badge" aria-hidden="true">{{ source(agent.name)[0] }}</span><h2 id="agent-{{ agent.name }}">{{ source(agent.name)[1] }}</h2></div>
+<dl class="kv">
+{% for part, value in agent.parts %}<dt>{{ part_labels[part] }}</dt><dd>{{ part_states[value] }}</dd>{% else %}<dt>Kurulum</dt><dd>Okunamadı</dd>{% endfor %}
+<dt>Sürüm</dt><dd>{{ agent.version or 'Bilinmiyor' }}</dd>
+<dt>Son güncelleme</dt><dd>{{ update_results.get(agent.result, 'Başarısız' if agent.result else 'Kayıt yok') }}</dd>
+</dl>
+</section>
+{% endfor %}
+</div>
 {% endblock %}
 {% block overlays %}
 <div class="modal" id="token-yenile" role="dialog" aria-modal="true" aria-labelledby="rotate-title"><div class="dialog">

@@ -21,7 +21,8 @@ def test_docs_check_reports_broken_links_and_commands(tmp_path):
     (tmp_path / "README.md").write_text(
         "# Quickstart\n\n[Valid](#quickstart) [Broken][missing] [No anchor](#other)\n\n"
         "[missing]: missing.md\n\n"
-        "`lore agents install`\n\n```sh\nlore service unknown\nlore unknown\n```\n",
+        "`lore agents install`\n\n```sh\nlore service unknown\nlore unknown\n"
+        "lore tools timer unknown\n```\n",
         encoding="utf-8",
     )
 
@@ -30,4 +31,5 @@ def test_docs_check_reports_broken_links_and_commands(tmp_path):
         "README.md: missing link anchor #other",
         "README.md:10: unknown CLI command lore service unknown",
         "README.md:11: unknown CLI command lore unknown",
+        "README.md:12: unknown CLI command lore tools timer unknown",
     ]

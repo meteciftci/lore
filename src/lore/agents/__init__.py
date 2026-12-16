@@ -210,14 +210,21 @@ def _notes(spec, install: bool) -> list[str]:
     return [f"  note: {note}" for note in [*spec.warnings, *(spec.notes if install else [])]]
 
 
-def _status(name, spec, ctx) -> list[str]:
+def component_status(spec) -> list[tuple[str, str, str]]:
     parts = []
     for component in spec.components:
         try:
-            parts.append(f"{component.name}={state(component)}")
+            parts.append((component.name, state(component), ""))
         except ConfigError as error:
-            parts.append(f"{component.name}=drifted ({error})")
-    states = {part.split("=")[1].split(" ")[0] for part in parts}
+            parts.append((component.name, "drifted", str(error)))
+    return parts
+
+
+def _status(name, spec, ctx) -> list[str]:
+    status = component_status(spec)
+    parts = [f"{part}={value}" + (f" ({error})" if error else "")
+             for part, value, error in status]
+    states = {value for _, value, _ in status}
     overall = states.pop() if len(states) == 1 else "drifted"
     lines = [f"{name}: {overall} ({', '.join(parts)})"]
     baked = _load_manifest(ctx)["executables"].get(name)
@@ -244,12 +251,14 @@ def _mcp_initialize(ctx: Context) -> str | None:
             )
         else:
             connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=3)
-        connection.request("POST", parts.path, body, {
-            "Authorization": f"Bearer {ctx.token}", "Content-Type": "application/json",
-            "Accept": "application/json, text/event-stream"})
-        status = connection.getresponse().status
-        connection.close()
-    except OSError as error:
+        try:
+            connection.request("POST", parts.path, body, {
+                "Authorization": f"Bearer {ctx.token}", "Content-Type": "application/json",
+                "Accept": "application/json, text/event-stream"})
+            status = connection.getresponse().status
+        finally:
+            connection.close()
+    except (OSError, http.client.HTTPException) as error:
         return f"server unreachable ({type(error).__name__})"
     return None if status == 200 else f"MCP endpoint answered HTTP {status}"
 

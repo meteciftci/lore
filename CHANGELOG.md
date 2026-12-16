@@ -2,6 +2,17 @@
 
 Lore records notable changes here using the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.1.3] - 2026-12-16
+
+### Added
+
+- `lore tools` lists and updates external agent CLIs, records version changes and integration test results, and manages an optional nightly systemd user timer.
+
+### Fixed
+
+- **Ajanlar** shows the installed MCP, hook, and instruction components for each supported agent. It reads CLI versions and update results from the updater's snapshot. The sidebar and home counts reflect integrations found on disk.
+- Removed placeholder panel actions and the stale agent setup message.
+
 ## [0.1.2] - 2026-12-16
 
 ### Changed

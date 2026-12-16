@@ -365,7 +365,7 @@ def test_screens_empty_and_seeded(config, seeded):
         "/gelen-kutusu": "Gelen kutusu",
         "/arsiv": "Arşiv",
         "/cop-kutusu": "Çöp kutusu",
-        "/ajanlar": "Aşama 5",
+        "/ajanlar": "Son güncelleme",
         "/ayarlar": "Bağlam bütçesi",
         "/sistem": "İndeks",
         "/editor": "Kayıt",
@@ -478,3 +478,58 @@ def test_screens_empty_and_seeded(config, seeded):
         assert hits and all(
             "Hidden" not in hit["title"] and "Old decision" not in hit["title"] for hit in hits
         )
+
+
+def test_agent_cards_read_integration_files_and_reload_snapshot(config, tmp_path, monkeypatch):
+    import json
+    import subprocess
+
+    from lore.agents import command, context
+    from lore.tool_state import STATE_FILE
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    monkeypatch.delenv("CODEX_HOME", raising=False)
+    token(config.state_dir)
+    ctx = context(config, tmp_path)
+    assert command("install", "claude", ctx)[0] == 0
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("Agent panel started a subprocess")
+
+    monkeypatch.setattr(subprocess, "Popen", unexpected)
+    app = app_for(config)
+    secret, _, _ = app.state.panel.credentials.configure()
+
+    def card(page, name):
+        return page.split(f'aria-labelledby="agent-{name}">', 1)[1].split("</section>", 1)[0]
+
+    with TestClient(app, base_url=ORIGIN) as client:
+        assert login(client, good_code(secret)).status_code == 303
+        page = client.get("/ajanlar").text
+        assert 'Ajanlar<span class="count">1</span>' in page
+        assert "MCP çalışıyor · 1 ajan" in page
+        assert all(f'id="agent-{name}"' in page for name in ("claude", "codex", "agy"))
+        claude = card(page, "claude")
+        for part in ("MCP", "Oturum kancası", "Talimatlar"):
+            assert f"<dt>{part}</dt><dd>Kurulu</dd>" in claude
+        assert "<dt>MCP</dt><dd>Kurulu değil</dd>" in card(page, "codex")
+        assert "<dt>Sürüm</dt><dd>Bilinmiyor</dd>" in claude
+        assert "Aşama" not in page and "Bağlantıyı test et" not in page
+
+        state = config.state_dir / STATE_FILE
+        state.write_text(json.dumps({
+            "claude": {
+                "version": "2.0.1", "result": "updated",
+                "output": "output is never included in the panel",
+            },
+        }))
+        state.chmod(0o600)
+        assert 'href="/ajanlar"' in page and "Yeniden tara" in page
+        refreshed = client.get("/ajanlar").text
+        assert "<dt>Sürüm</dt><dd>2.0.1</dd>" in card(refreshed, "claude")
+        assert "<dt>Son güncelleme</dt><dd>Güncellendi</dd>" in card(refreshed, "claude")
+        assert "output is never included in the panel" not in refreshed
+
+        assert command("uninstall", "claude", ctx)[0] == 0
+        assert 'Ajanlar<span class="count">0</span>' in client.get("/").text

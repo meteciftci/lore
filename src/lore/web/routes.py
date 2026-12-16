@@ -21,9 +21,12 @@ from starlette.responses import HTMLResponse, RedirectResponse, Response
 from starlette.routing import Route
 
 from lore import __version__
+from lore.agents import ADAPTERS, component_status
+from lore.agents import context as agent_context
 from lore.backup import create_backup, last_backup
 from lore.core.context import pinned_cap
 from lore.core.panel import PanelData
+from lore.tool_state import read_tool_state
 
 from .actions import PanelActions
 from .auth import Credentials, is_token, random_token
@@ -85,6 +88,31 @@ def highlight(value, query):
 
 def source(value):
     return _SOURCES.get(value.lower().removeprefix("agent:"), (value[:2].upper(), value))
+
+
+def agent_rows(config, *, include_updates):
+    ctx = agent_context(config, Path.home(), explicit_home=False)
+    updates = read_tool_state(config.state_dir) if include_updates else {}
+    rows = []
+    for name, adapter in ADAPTERS.items():
+        try:
+            parts = [(part, value) for part, value, _ in component_status(adapter(ctx))]
+        except OSError:
+            parts = []
+        update = updates.get(name)
+        update = update if isinstance(update, dict) else {}
+        result = update.get("result")
+        if not isinstance(result, str):
+            result = ""
+        version = update.get("version")
+        rows.append({
+            "name": name,
+            "parts": parts,
+            "configured": any(value != "missing" for _, value in parts),
+            "version": version if isinstance(version, str) else "",
+            "result": result,
+        })
+    return rows
 
 
 class Panel(PanelActions):
@@ -314,12 +342,14 @@ class Panel(PanelActions):
             "sec": form.get("path", ""),
         }
         search_status = self.service.search_status(include_index=screen == "sistem")
+        agents = agent_rows(self.config, include_updates=screen == "ajanlar")
         context = {
             "screen": screen,
             "title": title,
             "config": self.config,
             "search_status": search_status,
             "csrf": request.state.session.csrf,
+            "agent_count": sum(row["configured"] for row in agents),
         }
         data = self.data
         if screen == "arama":
@@ -465,6 +495,7 @@ class Panel(PanelActions):
         elif screen == "ajanlar":
             present, rotated = self.service.panel_token_status()
             context.update(
+                agents=agents,
                 mcp_address=f"{request.url.scheme}://{request.headers['host']}/mcp",
                 token_present=present,
                 rotated=datetime.fromtimestamp(rotated, UTC) if rotated is not None else None,

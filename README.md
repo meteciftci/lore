@@ -35,7 +35,7 @@ Add the printed setup secret to your authenticator and store the recovery codes 
 
 - [Installation](docs/guide/install.md) and [configuration](docs/guide/configuration.md)
 - [Web panel](docs/guide/panel.md) and [note format](docs/guide/notes-format.md)
-- [Agent setup](docs/guide/agents.md) and [MCP tools](docs/guide/mcp-tools.md)
+- [Agent setup](docs/guide/agents.md), [CLI updates](docs/guide/tool-updates.md), and [MCP tools](docs/guide/mcp-tools.md)
 - [Backup and restore](docs/guide/backup-restore.md), [security](docs/guide/security.md), and [troubleshooting](docs/guide/troubleshooting.md)
 - [Changelog](CHANGELOG.md), [contributing](CONTRIBUTING.md), and [vulnerability reporting](SECURITY.md)
 

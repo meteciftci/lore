@@ -1,5 +1,4 @@
 {% macro icon(name, large=false) -%}<svg class="i{% if large %} lg{% endif %}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>{%- endmacro %}
-{% macro button(label, classes='', glyph='') -%}<button type="button" class="btn{{ ' ' ~ classes if classes }}" disabled>{% if glyph %}{{ icon(glyph) }}{% endif %}{{ label }}</button>{%- endmacro %}
 {% macro hidden(csrf, row=none, view='', q='', folder='') -%}
 <input type="hidden" name="csrf" value="{{ csrf }}">
 {% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}

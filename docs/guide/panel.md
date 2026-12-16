@@ -22,7 +22,7 @@ The interface uses Turkish labels.
 | Knowledge and people (`/bilgi`) | Browse knowledge, solutions, and people records. |
 | Tasks and daily notes (`/gorevler`) | Browse tasks and daily records. |
 | Inbox, archive, trash (`/gelen-kutusu`, `/arsiv`, `/cop-kutusu`) | Review pending records, restore archived or trashed notes, or permanently delete from trash with confirmation. |
-| Agents (`/ajanlar`) | See configured agent names and rotate the shared MCP token. |
+| Agents (`/ajanlar`) | Inspect agent integrations and the [last CLI update](tool-updates.md), refresh the view, or rotate the shared MCP token. |
 | Settings (`/ayarlar`) | Set the time zone, context budget, search mode, and project paths. Restart the server to apply a search-mode change. |
 | System (`/sistem`) | Inspect runtime and index status and download a backup. |
 

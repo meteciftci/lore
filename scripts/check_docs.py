@@ -16,8 +16,10 @@ from lore.cli import main as lore_main
 
 ROOT = Path(__file__).resolve().parents[1]
 MARKDOWN = MarkdownIt("commonmark")
-COMMAND = re.compile(r"(?<![\w.-])lore[ \t]+([a-z][\w-]*)(?:[ \t]+([a-z][\w-]*))?")
-ACTION_GROUPS = {"agents", "service", "totp"}
+COMMAND = re.compile(
+    r"(?<![\w.-])lore[ \t]+([a-z][\w-]*)(?:[ \t]+([a-z][\w-]*)(?:[ \t]+([a-z][\w-]*))?)?"
+)
+ACTION_GROUPS = {"agents", "service", "tools", "totp"}
 
 
 class HTMLLinks(HTMLParser):
@@ -110,8 +112,10 @@ def check(root):
             ):
                 errors.append(f"{label}: missing link anchor {href}")
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
-            for command, action in COMMAND.findall(line):
+            for command, action, argument in COMMAND.findall(line):
                 words = (command, action) if command in ACTION_GROUPS and action else (command,)
+                if words == ("tools", "timer") and argument:
+                    words += (argument,)
                 if not cli_command_exists(words):
                     errors.append(f"{label}:{number}: unknown CLI command lore {' '.join(words)}")
     return errors

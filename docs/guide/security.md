@@ -19,6 +19,12 @@ Lore is a single-user service for a trusted machine and trusted clients. Use sep
 - The HTTP listener provides no transport encryption, and the service trusts the local OS and processes with access to its files. A concurrent external editor can race the last revision check and file replacement. A local process that can modify paths can also race filesystem checks.
 - Trash retains the Markdown until you permanently delete it. Deletion cannot remove copies already made in backups, by clients, or by other processes.
 
+## External CLI updates
+
+The [CLI updater](tool-updates.md) runs as the user from the shell or an optional systemd user timer. It resolves commands with absolute paths, passes argument arrays directly, and restricts the environment. Lore checks configuration and executable paths under root or the updater account and omits untrusted PATH directories. It follows symlinks only through trusted paths and accepts a writable sticky ancestor such as `/tmp` when the child path is trusted. Group write permission is allowed on user-owned paths for the account’s private primary group. `tools.toml` must be a regular file owned by the updater user with no group or world write permission.
+
+Process detection checks Linux's process table before updates. An agent can still start after the check. The updater lock prevents concurrent Lore updates for the same OS account. It does not coordinate independent package managers or self-updaters. The snapshot uses mode 0600 and heuristically redacts credentials from a short output excerpt. Use arguments and updaters that keep credentials out of command lines and output. The panel displays the recorded version and result and leaves the output excerpt on disk.
+
 ## Report a vulnerability
 
 Use the private reporting process in [SECURITY.md](../../SECURITY.md).

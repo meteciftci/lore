@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% from '_components.html' import link, button, empty, records, record_link, state %}
+{% from '_components.html' import link, empty, records, record_link, state %}
 {% block content %}
 <div class="page-head"><div><h1>Bilgi bankası ve kişiler</h1><p class="lede">Projeye bağlı olmayan, tekrar kullanılabilir bilgi ve çalıştığınız kişiler.</p></div><div class="actions">{{ link('Yeni not', url('/yeni-not', tur='knowledge'), 'primary', 'plus') }}</div></div>
 <nav class="tabs" aria-label="Bölüm"><a href="#bilgi" aria-current="true">Bilgi bankası <span class="count">{{ knowledge_count }}</span></a><a href="#kisiler">Kişiler <span class="count">{{ people_count }}</span></a></nav>

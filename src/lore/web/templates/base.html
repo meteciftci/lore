@@ -17,7 +17,7 @@
 <aside class="sidebar" id="nav" aria-label="Ana menü">
 <a class="brand" href="/"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="6" class="brand-fill"/><path d="M8 9h12M8 14h9M8 19h5" class="brand-stroke" stroke-width="2.2" stroke-linecap="round"/><circle cx="17.6" cy="19" r="1.9" class="brand-foreground"/></svg><span>Lore</span><span class="vault">{{ config.data_root.name }}</span></a>
 {% include 'sidebar-links.html' %}
-<div class="side-foot"><span><span class="dot"></span> MCP çalışıyor · {{ config.agents|length }} ajan</span><span><span class="dot"></span> {{ 'Hibrit arama' if search_status.mode == 'local' else 'Temel arama' }}</span><span class="faint">Lore {{ version }}</span></div>
+<div class="side-foot"><span><span class="dot"></span> MCP çalışıyor · {{ agent_count }} ajan</span><span><span class="dot"></span> {{ 'Hibrit arama' if search_status.mode == 'local' else 'Temel arama' }}</span><span class="faint">Lore {{ version }}</span></div>
 {% set sign_out %}<input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost" type="submit">Çıkış</button>{% endset %}
 <form class="drawer-logout" method="post" action="/cikis">{{ sign_out }}</form>
 </aside>
