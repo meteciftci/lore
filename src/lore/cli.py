@@ -189,6 +189,8 @@ def main(argv: list[str] | None = None) -> int:
                 host=config.host,
                 port=config.port,
                 workers=1,
+                # Agents keep MCP streams open; without a bound a stop or restart hangs until SIGKILL.
+                timeout_graceful_shutdown=5,
                 proxy_headers=False,
                 access_log=False,
                 ws="none",
