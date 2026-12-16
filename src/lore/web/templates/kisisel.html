@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% from '_components.html' import icon, empty, records, record_link, src, state, link, post, banner %}
+{% from '_actions.html' import trash_dialog %}
+{% block content %}
+<div class="page-head"><div><h1>Kişisel hafıza</h1><p class="lede">Profil ve tercihler <span class="mono">personal/</span> klasöründen gelir.</p></div><div class="actions">{{ link('Tercih ekle', url('/yeni-not', tur='preference'), '', 'plus') }}</div></div>
+{% include 'personal-content.html' %}
+{% endblock %}

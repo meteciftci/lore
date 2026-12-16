@@ -1,0 +1,52 @@
+{% from '_components.html' import icon, empty, src, state, link, post, hidden, submit, banner %}
+<div id="editor-form">
+{% set reload_path = note.path if note else oversized_path|default(none) %}
+{% if note or conflict or error %}
+<form method="post" action="/editor" hx-post="/editor" hx-target="#editor-form" hx-swap="outerHTML" hx-disabled-elt="find fieldset" hx-disinherit="hx-disabled-elt" id="note-editor" data-editor data-form-limit="{{ form_limit }}">
+<fieldset class="editor-controls">
+{% if conflict %}
+<button type="submit" hidden disabled></button>
+{% call banner('Bu dosya çok büyük' if oversized_path else 'Kaydedilemedi: not siz düzenlerken değişti') %}
+Siz <b class="mono">rev {{ values.expected_revision[:12] }}</b> üzerinde çalışıyordunuz.
+{% if note %}{{ src(note.metadata.source or 'user') }} notu <time>{{ note.metadata.updated|local_time }}</time>’de <b class="mono">rev {{ note.revision[:12] }}</b> olarak güncelledi.{% elif oversized_path %}Dosya bu ekranda karşılaştırma için gösterilemiyor.{% else %}Kayıt artık bu konumda bulunmuyor.{% endif %}
+Değişikliğiniz kaybolmadı; tarayıcıda duruyor.
+<div class="btn-row">
+{% if note %}<button class="btn sm" type="submit" formnovalidate name="recovery" value="diff">{{ icon('eye') }}Farkı gör</button>{% endif %}
+{% if reload_path %}{{ link('Diğer sürümü yükle', url('/editor', dosya=reload_path), 'sm') }}{% endif %}
+<button class="btn sm ghost" type="submit" name="recovery" value="copy">Yeni not olarak kaydet</button>
+<a class="btn sm ghost" href="#markdown">Benimkini düzenlemeye devam et</a></div>
+{% endcall %}
+{% if error %}{{ banner(error) }}{% endif %}
+{% if diff is defined and diff is not none %}<section class="card mb-12"><h2>Taslak farkı</h2>
+{% if diff %}<pre class="note-text">{{ diff }}</pre>{% else %}<p>Markdown metinleri aynı.</p>{% endif %}</section>{% endif %}
+{% elif error %}{{ banner(error) }}
+{% elif collision %}{{ banner('Bu klasörde aynı adlı dosya var', 'Not ' ~ note.path.name ~ ' adıyla kaydedildi.', 'warn') }}{% endif %}
+{{ hidden(csrf) }}
+<input type="hidden" name="path" value="{{ note.path if note else values.path }}"><input type="hidden" name="id" value="{{ note.id if note else values.id }}">
+<input type="hidden" name="expected_revision" value="{{ values.expected_revision }}">
+<div class="mb-12 card"><div class="fields">
+<div class="f editor-title"><label for="note-title">Başlık</label><input type="text" name="title" id="note-title" value="{{ values.title }}" required maxlength="300"></div>
+<div class="f"><span>Tür</span><span><span class="type">{{ values.type }}</span><input type="hidden" name="type" value="{{ values.type }}"></span></div>
+<div class="f"><label for="note-project">Proje</label><input type="text" class="mono" id="note-project" name="project" value="{{ values.project or '' }}"></div>
+<div class="f"><label for="note-status">Doğrulama</label><select id="note-status" name="status"><option value="unverified"{% if values.status == 'unverified' %} selected{% endif %}>doğrulanmadı</option><option value="verified"{% if values.status == 'verified' %} selected{% endif %}>doğrulandı</option><option value="superseded"{% if values.status == 'superseded' %} selected{% endif %}>geçersiz</option></select>
+{% if row and area == 'active' and not conflict %}<div class="btn-row"><button class="btn sm" type="submit" form="editor-verify">{{ icon('check') }}{{ 'Doğrulamayı kaldır' if row.status == 'verified' else 'Doğrula' }}</button></div>{% endif %}</div>
+<div class="f"><label for="note-visibility">Görünürlük</label><select name="visibility" id="note-visibility"><option value="normal"{% if values.visibility == 'normal' %} selected{% endif %}>normal · ajanlar görebilir</option><option value="private"{% if values.visibility == 'private' %} selected{% endif %}>özel · ajanlar görmez</option></select></div>
+<div class="f"><span>Kaynak</span><span>{{ src(values.source) }}<input type="hidden" name="source" value="{{ values.source }}"></span></div>
+<div class="f"><span>Oluşturma</span><span><time>{{ values.created|local_time }}</time><input type="hidden" name="created" value="{{ values.created or '' }}"></span></div>
+<div class="f"><span>Güncelleme</span><span><time>{{ values.updated|local_time }}</time><input type="hidden" name="updated" value="{{ values.updated or '' }}"></span></div>
+<div class="f"><label for="note-tags">Etiketler</label><input type="text" id="note-tags" name="tags" value="{{ values.tags }}"></div>
+</div>
+{% if note %}<details class="mt-12"><summary class="clickable small muted">Ham YAML ve kimlik</summary><p class="mt-6 small mono faint">id {{ note.id }} · rev {{ note.revision[:12] }} · UTC saklanır</p><pre class="note-text">{{ raw_yaml }}</pre></details>{% endif %}</div>
+<div class="panes"><div class="pane"><div class="pane-h">Markdown<span class="r mono">{{ values.body.splitlines()|length }} satır · UTF-8</span></div><textarea class="cm" id="markdown" name="body" aria-label="Markdown kaynağı"{% if note %} hx-post="/editor/onizleme" hx-trigger="input changed delay:350ms" hx-include="closest form" hx-params="csrf,path,id,body" hx-target="#markdown-preview" hx-swap="outerHTML" hx-sync="this:replace"{% endif %}>
+{{ values.body }}</textarea></div>
+<div class="pane"><div class="pane-h">Önizleme<span class="r">bağlantılar çözüldü</span></div>{% include 'preview.html' %}</div></div>
+<div class="savebar"><span role="status" data-editor-status{% if error or conflict %} data-dirty{% endif %}>{% if error or conflict %}Kaydedilmemiş değişiklik{% else %}Kaydedildi{% endif %} · <span class="mono">rev {{ values.expected_revision[:12] }}</span></span>
+<div class="btn-row">{% if row and area == 'active' and not conflict %}<button class="btn ghost" type="submit" form="editor-pin">{{ icon('pin') }}{{ 'Sabitlemeyi kaldır' if row.pinned else 'Sabitle' }}</button>{% endif %}
+{% if reload_path %}<a class="btn ghost" data-discard href="{{ url('/editor', dosya=reload_path) }}">Vazgeç</a>{% endif %}
+{% if not conflict %}<button type="submit" class="btn primary" data-save-note>Kaydet <kbd>⌘S</kbd></button>{% endif %}</div></div>
+</fieldset></form>
+{% if row and area == 'active' and not conflict %}{% for id, action in [('editor-verify', 'unverify' if row.status == 'verified' else 'verify'), ('editor-pin', 'unpin' if row.pinned else 'pin')] %}
+<form id="{{ id }}" method="post" action="/eylem/{{ action }}" hx-post="/eylem/{{ action }}" hx-target="#editor-form" hx-swap="outerHTML">{{ hidden(csrf, row, 'editor') }}</form>
+{% endfor %}{% endif %}
+{% else %}{{ empty('Kayıt bulunamadı') }}{% endif %}
+</div>

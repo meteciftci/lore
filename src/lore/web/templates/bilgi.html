@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% from '_components.html' import link, button, empty, records, record_link, state %}
+{% block content %}
+<div class="page-head"><div><h1>Bilgi bankası ve kişiler</h1><p class="lede">Projeye bağlı olmayan, tekrar kullanılabilir bilgi ve çalıştığınız kişiler.</p></div><div class="actions">{{ link('Yeni not', url('/yeni-not', tur='knowledge'), 'primary', 'plus') }}</div></div>
+<nav class="tabs" aria-label="Bölüm"><a href="#bilgi" aria-current="true">Bilgi bankası <span class="count">{{ knowledge_count }}</span></a><a href="#kisiler">Kişiler <span class="count">{{ people_count }}</span></a></nav>
+<section id="bilgi"><div class="mb-12 btn-row"><span class="chip on">tümü</span><a class="chip" href="{{ url('/arama', type='knowledge') }}">knowledge</a><a class="chip" href="{{ url('/arama', type='solution') }}">solution</a></div>
+{{ records(knowledge) }}</section>
+<section id="kisiler"><div class="section-h"><h2>Kişiler</h2></div>
+{% if people %}<div class="grid g3">{% for row in people %}<a class="card proj" href="{{ record_link(row) }}"><div class="agent-h"><span class="person-monogram mono-badge">{{ row.title.split()|map('first')|join|upper|truncate(2, true, '', 0) }}</span><div><h3 class="system-font">{{ row.title }}</h3><p class="small muted">{{ row.snippet }}</p></div></div>{{ state(row) }}</a>{% endfor %}</div>
+{% else %}{{ empty('Henüz kişi kaydı yok') }}{% endif %}</section>
+{% endblock %}

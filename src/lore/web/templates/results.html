@@ -1,0 +1,30 @@
+{% from '_components.html' import records, empty, icon %}
+<div id="results">
+<p class="mb-20 small muted"><b>{{ hits|length }} sonuç</b> · {{ 'hibrit (FTS5 + anlamsal)' if mode == 'local' else 'temel (FTS5)' }} · <span class="mono">{{ search_ms }} ms</span> · {{ 'çöp kutusu dahil değil' if private else 'özel notlar ve çöp kutusu dahil değil' }}</p>
+<div class="split-l"><div><details class="filters-m" id="search-filters" hx-preserve open><summary>{{ icon('filter') }}Filtreler</summary>
+<form class="filters" id="filters" aria-label="Filtreler" action="/arama">
+{% for key, label in [('project','Proje'), ('type','Tür'), ('date','Tarih'), ('tags','Etiket'), ('source','Ajan'), ('status','Doğrulama')] if key != 'tags' or facets.tags %}
+{% if key not in ('tags', 'source') or facets[key]|selectattr(0)|list %}<fieldset><legend>{{ label }}</legend>
+{% if key == 'date' %}
+<div class="field"><label class="sr-only" for="t1">Tarih aralığı</label><select id="t1" name="date" form="search-form">
+{% for value, text in [('', 'Tüm zamanlar'), ('29', 'Son 30 gün'), ('6','Son 7 gün'), ('0','Bugün'), ('custom','Özel aralık…')] %}
+<option value="{{ value }}"{% if value == date_filter %} selected{% endif %}>{{ text }}</option>{% endfor %}
+</select></div><div class="field search-dates"><label for="from">Başlangıç</label><input id="from" type="date" name="from" value="{{ from_date }}" form="search-form"><label for="to">Bitiş</label><input id="to" type="date" name="to" value="{{ to_date }}" form="search-form"></div>
+{% elif key == 'tags' %}
+<div class="tight-gap btn-row">{% for value, count in facets[key] %}<label class="chip tag-filter"><input type="checkbox" name="tags" value="{{ value }}" form="search-form"{% if value in selected[key] %} checked{% endif %}>{{ value }}</label>{% endfor %}</div>
+{% else %}
+{% for value, count in facets[key] if (key != 'status' or value != 'superseded') and (key != 'source' or value|trim) %}
+<label class="check"><input type="checkbox" name="{{ key }}" value="{{ value }}" form="search-form"{% if value in selected[key] %} checked{% endif %}> {{ source(value)[1] if key == 'source' else {'verified':'Doğrulandı','unverified':'Doğrulanmadı'}.get(value, value or 'genel') if key == 'status' else (value or 'genel') }}<span class="n">{{ count }}</span></label>
+{% endfor %}
+{% if key == 'status' %}<label class="check"><input type="checkbox" name="superseded" value="1" form="search-form"{% if superseded %} checked{% endif %}> Geçersizleri göster</label>{% endif %}
+{% endif %}
+</fieldset>{% endif %}{% endfor %}
+<label class="check"><input type="checkbox" name="private" value="1" form="search-form"{% if private %} checked{% endif %}> Özel notlarda da ara (yalnız panel)</label>
+<div class="mt-12 btn-row"><noscript><button class="btn sm" type="submit" form="search-form">Ara</button></noscript><a class="btn sm" href="{{ url('/arama', q=q) }}">Filtreleri temizle</a></div>
+</form></details></div>
+<div>
+{% if error %}<div class="banner danger" role="alert"><div class="b-body">{{ error }}</div></div>
+{% elif hits %}{{ records(hits, q, action='search') }}
+{% else %}{% call empty(('“' ~ q ~ '” için sonuç yok') if q else 'Sonuç yok') %}<div class="btn-row"><a class="btn" href="{{ url('/arama', q=q) }}">Filtreleri kaldır</a></div>{% endcall %}{% endif %}
+</div></div>
+</div>

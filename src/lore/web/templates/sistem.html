@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-head"><div><h1>Sistem durumu</h1><p class="lede">Lore {{ version }} · Python {{ python }} · SQLite {{ sqlite }} (FTS5)</p></div><div class="actions"><form method="post" action="/sistem/yedek"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="btn">Yedek al</button></form></div></div>
+<div class="grid g4">
+<div class="card stat"><div class="k">Arama</div><div class="v">{{ search_status.mode }}</div><div class="d">FTS5{% if search_status.mode == 'local' %} + yerel embedding{% endif %}</div></div>
+<div class="card stat"><div class="k">İndeks</div><div class="v">{{ indexed }}</div><div class="d">FTS5 kayıtları</div></div>
+<div class="card stat"><div class="k" lang="en">Embedding</div><div class="v">{{ search_status.index.notes_indexed }}</div><div class="d">vektörlenen kayıt</div></div>
+<div class="card stat"><div class="k">Kayıt</div><div class="v">{{ counts.total }}</div><div class="d">{{ counts.active }} etkin</div></div>
+</div>
+<div class="mt-16 grid g2">
+<div class="card"><h2>Servisler</h2><ul class="plain health">
+<li><span class="dot"></span>MCP sunucusu<span class="r">çalışıyor</span></li>
+<li><span class="dot"></span>Web paneli<span class="r">çalışıyor</span></li>
+<li title="Yedek özel notları içerir ve şifrelenmez">Son yedek<span class="r">{{ last_backup|local_time if last_backup else 'Henüz alınmadı' }}</span></li>
+<li><span class="dot"></span>İndeksleyici<span class="r">kuyruk {{ search_status.index.queue_length }}</span></li>
+<li><span class="dot{% if search_status.embedding != 'ready' %} warn{% endif %}"></span>Embedding modeli<span class="r">{{ {'ready':'sıcak','loading':'yükleniyor','unavailable':'kullanılamıyor'}.get(search_status.embedding, search_status.embedding) }}</span></li>
+<li><span class="dot{% if watcher_error %} warn{% endif %}"></span>Dosya izleyici<span class="r">{{ 'hata' if watcher_error else 'etkin' }}</span></li></ul></div>
+<div class="card"><h2>İndeks</h2><ul class="plain health"><li>Model<span class="r">{{ search_status.index.model or '—' }}</span></li><li>Sağlayıcı<span class="r">{{ search_status.index.provider or '—' }}</span></li><li>Boyut<span class="r">{{ search_status.index.dimension or '—' }}</span></li>{% if search_status.index.last_error %}<li><span class="dot warn"></span>Son embedding hatası<span class="r">Model işlemi başarısız</span></li>{% endif %}</ul></div>
+</div>
+{% endblock %}

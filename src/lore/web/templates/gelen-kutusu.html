@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% from '_components.html' import icon, empty, record, hidden, submit %}
+{% from '_actions.html' import trash_dialog %}
+{% block content %}
+<div class="page-head"><div><h1>Gelen kutusu</h1><p class="lede">İnceleme bekleyen kayıtlar. <b>Onaylanana kadar hiçbir ajan bağlamına ve aramasına girmez.</b></p></div>
+{% if rows %}<div class="actions review-controls"><button type="button" class="btn" data-select-review hidden>Tümünü seç</button><form method="post" action="/eylem/approve-selected" hx-post="/eylem/approve-selected" hx-target="#action-error" hx-swap="outerHTML" id="review-bulk">{{ hidden(csrf, view='review') }}{{ submit('Seçilenleri onayla', 'primary', 'check') }}</form></div>{% endif %}</div>
+<div class="has-record-rows">
+<div class="mb-16 banner info">{{ icon('info') }}<div class="b-body">İnceleme klasörü <span class="mono">inbox/review/</span>.</div></div>
+<div class="recs">{% for row in rows %}{{ record(row, action='review', csrf=csrf, destinations=destinations) }}{% endfor %}</div></div>
+<div class="no-record-rows">{{ empty('Gelen kutusu boş', 'İnceleme bekleyen kayıt yok. Ajanların ne yazdığını ana sayfada görebilirsiniz.', 'inbox') }}</div>
+{% endblock %}
+{% block overlays %}{% for row in rows %}{{ trash_dialog(row, 'review', csrf, error=error if attempted == 'trash' and submitted.path == row.path else '', reason=submitted.reason if attempted == 'trash' and submitted.path == row.path else '') }}{% endfor %}{% endblock %}

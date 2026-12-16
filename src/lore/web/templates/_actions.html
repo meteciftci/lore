@@ -1,0 +1,12 @@
+{% from '_components.html' import icon, hidden, submit, link %}
+{% macro trash_dialog(row, view, csrf, q='', folder='', error='', reason='') -%}
+{% set dialog = 'trash-' ~ row_key(row) %}
+<div class="modal{% if error %} show{% endif %}" id="{{ dialog }}" role="dialog" aria-modal="true" aria-labelledby="{{ dialog }}-title"><div class="dialog">
+<h2 id="{{ dialog }}-title">{{ icon('alert') }}Çöpe taşınsın mı?</h2>
+<div class="target-list">{{ row.path }}</div>
+<form method="post" action="/eylem/trash" hx-post="/eylem/trash" hx-target="{{ '#editor-form' if view == 'editor' else '#personal-content' if view == 'preference' else '#' ~ row_key(row) }}" hx-swap="outerHTML" data-close-dialog>
+{{ hidden(csrf, row, view, q, folder) }}
+<div class="field"><label for="{{ dialog }}-reason">Silme nedeni</label><input id="{{ dialog }}-reason" name="reason" type="text" required maxlength="1000" value="{{ reason }}"></div>
+<div class="btn-row">{{ link('Vazgeç', url('/editor', dosya=row.path) if error and view == 'editor' else '/gelen-kutusu' if error and view == 'review' else '/kisisel' if error and view == 'preference' else url('/dosyalar', dizin=folder) if error else '#main') }}{{ submit('Çöpe taşı', 'danger', 'trash') }}</div>
+</form></div></div>
+{%- endmacro %}

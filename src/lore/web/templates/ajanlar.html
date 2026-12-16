@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% from '_components.html' import button, empty, icon, hidden, link, submit %}
+{% block content %}
+<div class="page-head"><div><h1>Ajanlar</h1><p class="lede">Ajanlar Lore’u MCP üzerinden kullanır.</p></div><div class="actions">{{ button('Yeniden tara', '', 'search') }}</div></div>
+<div class="mb-16 card"><h2>Genel MCP bağlantısı</h2>
+<div class="codebox"><code>{{ mcp_address }}</code>{{ button('Kopyala', 'sm ghost', 'copy') }}</div>
+<p class="mt-8 small muted">Streamable HTTP · ortak MCP token’ı</p>
+{% include 'token-rotation.html' %}</div>
+{% if config.agents %}<div class="grid g3">{% for agent in config.agents %}
+<div class="card agent"><div class="agent-h"><span class="mono-badge">{{ source(agent)[0] }}</span><div><h3>{{ source(agent)[1] }}</h3></div><span class="state">yapılandırıldı</span></div>
+<dl class="kv"><dt>Bağlantı</dt><dd>MCP · Streamable HTTP</dd></dl>
+<div class="btn-row">{{ button('Bağlantıyı test et', 'sm', 'pulse') }}{{ button('Yeniden kur', 'sm ghost', 'restore') }}{{ button('Kaldır', 'sm danger-ghost', 'x') }}</div><p class="mt-8 xs faint">Aşama 5</p></div>
+{% endfor %}</div>
+{% else %}<div class="section-h"><h2>Ajanlar</h2></div>{{ empty('Yapılandırılmış ajan yok', 'Ajan testleri Aşama 5’te açılacak.', 'plug') }}{% endif %}
+{% endblock %}
+{% block overlays %}
+<div class="modal" id="token-yenile" role="dialog" aria-modal="true" aria-labelledby="rotate-title"><div class="dialog">
+<h2 id="rotate-title">{{ icon('alert') }}MCP token’ı yenilensin mi?</h2>
+<p>Eski token hemen geçersiz olur. Yeni token’ı ajan ayarlarına ekleyin.</p>
+<form method="post" action="/ajanlar/token-yenile" hx-post="/ajanlar/token-yenile" hx-target="#token-rotation" hx-swap="outerHTML" data-close-dialog>
+{{ hidden(csrf) }}<input type="hidden" name="confirm" value="rotate">
+<div class="btn-row">{{ link('Vazgeç', '#main') }}{{ submit('Token’ı yenile', 'danger') }}</div></form></div></div>
+{% endblock %}

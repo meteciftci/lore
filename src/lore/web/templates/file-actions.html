@@ -1,0 +1,24 @@
+{% from '_components.html' import icon, hidden, link, submit, record_link %}
+<div id="file-actions"{% if oob %} hx-swap-oob="true"{% endif %}>
+{% if selected %}
+<form method="post" action="/eylem/move" class="mt-16 card file-operation{% if attempted == 'move' %} show{% endif %}" id="tasi" hx-post="/eylem/move" hx-target="#action-error" hx-swap="outerHTML">
+<h2 class="section-h">{{ icon('move') }}Taşıma önizlemesi</h2>
+{{ hidden(csrf, selected, 'files', folder=folder) }}
+<div class="grid g2"><div class="field"><label for="source-path">Taşınacak</label><input id="source-path" value="{{ selected.path }}" disabled></div>
+<div class="field"><label for="move-folder">Hedef klasör</label><input id="move-folder" name="destination" list="folders" value="{{ submitted.destination if attempted == 'move' else folder }}"><datalist id="folders">{% for path in folder_paths %}<option value="{{ path }}">{% endfor %}</datalist></div></div>
+{% macro inbound_preview() %}
+<div class="mt-12 banner info">{{ icon('link') }}<div class="b-body"><strong>{{ inbound|length }} not bu nota bağlanıyor</strong>
+<span class="mono">[[{{ selected.title }}]]</span> bağlantıları başlıkla çözülür. Not kimliği (<span class="mono">id</span>) değişmez. Diğer notlardaki bağlantılar yeniden yazılmaz.
+{% if inbound %}<ul>{% for row in inbound %}<li><a href="{{ record_link(row) }}">{{ row.title }}</a></li>{% endfor %}</ul>{% endif %}
+</div></div>
+{% endmacro %}
+{{ inbound_preview() }}
+<div class="mt-12 btn-row align-end">{{ link('Vazgeç', '#main') }}{{ submit('Taşı', 'primary') }}</div></form>
+<form method="post" action="/eylem/rename" class="mt-16 card file-operation{% if attempted == 'rename' %} show{% endif %}" id="yeniden-adlandir" hx-post="/eylem/rename" hx-target="#action-error" hx-swap="outerHTML">
+<h2 class="section-h">{{ icon('filepen') }}Yeniden adlandır</h2>
+{{ hidden(csrf, selected, 'files', folder=folder) }}
+<div class="field"><label for="rename-file">Dosya adı</label><input id="rename-file" name="destination" required value="{{ submitted.destination if attempted == 'rename' else filename(selected.path) }}">
+{% if alternative_name and attempted == 'rename' %}<span class="hint collision-hint">{{ icon('alert') }} Bu klasörde aynı adlı dosya var. <span class="mono">{{ alternative_name }}</span> adını kullanabilirsiniz.</span>{% endif %}</div>
+{{ inbound_preview() }}
+<div class="mt-12 btn-row align-end">{{ link('Vazgeç', '#main') }}{{ submit('Yeniden adlandır', 'primary') }}</div></form>
+{% endif %}</div>

@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% from '_components.html' import link, hidden, submit %}
+{% macro setting(label, text='') %}<div class="setting"><div class="t"><b>{{ label }}</b>{% if text %}<span>{{ text }}</span>{% endif %}</div><div class="c">{{ caller() }}</div></div>{% endmacro %}
+{% block content %}
+<div class="page-head"><div><h1>Ayarlar</h1><p class="lede">Lore’un geçerli ayarları.</p></div></div>
+<nav class="tabs settings-tabs" data-tablist aria-label="Ayar bölümleri">
+{% for id, label in [('genel', 'Genel'), ('arama', 'Arama'), ('hafiza', 'Hafıza ve otomatik kayıt'), ('butce', 'Bağlam bütçesi'), ('projeler', 'Proje eşleştirmeleri'), ('guvenlik', 'Güvenlik'), ('veri', 'Veri yönetimi')] %}
+<a id="settings-{{ id }}" href="#tab-{{ id }}">{{ label }}</a>
+{% endfor %}
+</nav>
+<form class="grid settings-form" method="post" action="/ayarlar" hx-post="/ayarlar" hx-target="#main" hx-select="#main" hx-swap="outerHTML">
+{{ hidden(csrf) }}
+<section id="tab-genel" class="card"><h2 id="genel">Genel</h2>{% call setting('Dil') %}<select aria-label="Dil" disabled><option>Türkçe</option></select>{% endcall %}{% call setting('Tema', 'Sistem, işletim sisteminin açık/koyu tercihini izler.') %}{% include '_theme.html' %}{% endcall %}
+{% call setting('Saat dilimi', 'Paneldeki tarih ve saatler için.') %}
+<div class="field time-zone-field"><select name="time_zone" aria-label="Saat dilimi" data-time-zone>
+<option value=""{% if not time_zone %} selected{% endif %}>Sunucu saat dilimi</option>
+{% for region, names in zone_groups %}<optgroup label="{{ region }}">{% for name in names %}
+<option value="{{ name }}"{% if name == time_zone %} selected{% endif %}>{{ name }}</option>
+{% endfor %}</optgroup>{% endfor %}
+</select>
+{% if zone_groups %}<div data-time-zone-suggestion hidden><button type="button" class="btn sm ghost" data-browser-zone>Tarayıcı saat dilimi · <span></span></button></div>
+{% else %}<span class="hint">Sunucuda IANA saat dilimi verisi bulunamadı.</span>{% endif %}</div>
+{% endcall %}</section>
+<section id="tab-arama" class="card"><h2 id="arama">Arama</h2>{% call setting('Arama modu', 'Hibrit: FTS5 + yerel embedding. Model yoksa basic (FTS5) otomatik devreye girer.') %}{% set mode = submitted.mode if submitted else saved_config.search_mode %}
+<select name="mode" aria-label="Arama modu"><option value="local"{% if mode == 'local' %} selected{% endif %}>Hibrit</option><option value="basic"{% if mode == 'basic' %} selected{% endif %}>Basic (yalnız FTS5)</option></select>
+{% if restart %}<span class="hint">Yeniden başlatma gerekir.</span>{% endif %}{% endcall %}
+{% call setting('Modeli sıcak tut', 'Model süreç açılışında bir kez yüklenir.') %}<input class="switch" type="checkbox" role="switch" aria-label="Modeli sıcak tut" {% if config.search_mode == 'local' %}checked{% endif %} disabled>{% endcall %}
+{% call setting('Geçersiz kayıtları aramada göster', 'Kapalıyken superseded kayıtlar yalnız filtreyle görünür.') %}<input class="switch" type="checkbox" role="switch" aria-label="Geçersiz kayıtları aramada göster" disabled>{% endcall %}</section>
+<section id="tab-hafiza" class="card"><h2 id="hafiza">Hafıza ve otomatik kayıt</h2>{% call setting('İnceleme klasörü', 'İnceleme bekleyen kayıtlar ajan bağlamına girmez.') %}<code>inbox/review/</code>{% endcall %}</section>
+<section id="tab-butce" class="card"><h2 id="butce">Bağlam bütçesi</h2><p class="small muted">Oturum başında <span class="mono">get_context</span> ile gönderilen yaklaşık miktar.</p>
+{% call setting('get_context bütçesi', 'Tahmini token (karakter / 3).') %}<div class="seg" role="group" aria-label="Bütçe">{% for value, label in [(2000,'2.000'),(4000,'4.000'),(8000,'8.000')] %}<a href="{{ url('/ayarlar', butce=value) }}#tab-butce" data-budget="{{ value }}" aria-current="{{ 'true' if budget == value else 'false' }}">{{ label }}</a>{% endfor %}</div><input class="cap-field" type="number" name="budget" min="500" max="32000" required value="{{ submitted.budget if submitted else budget }}" aria-label="Özel bütçe">{% endcall %}
+{% set split = [(2, 'Tercihler', 10), (3, 'Proje özeti', 30), (4, 'Kararlar', 25), (5, 'Açık işler', 20), (6, 'Son oturum', 15)] %}
+<div class="budget-bar" aria-hidden="true">{% for color, label, percent in split %}<span class="c{{ color }} meter-width-{{ percent }}"></span>{% endfor %}</div>
+<div class="budget-legend"><span><i class="c1"></i><span>Sabit kurallar · {{ cap }} (üst sınır)</span></span>{% for color, label, percent in split %}<span><i class="c{{ color }}"></i><span>{{ label }} %{{ percent }}</span></span>{% endfor %}</div>
+{% call setting('Sabit kural üst sınırı', 'Seçilen bütçenin %40’ı veya 1.500 token, hangisi daha düşükse.') %}<input type="number" value="{{ cap }}" aria-label="Sabit kural üst sınırı" class="cap-field" readonly><span class="small faint">token</span><a class="btn sm ghost" href="{{ url('/kisisel', butce=budget) }}">Sabit kurallar</a>{% endcall %}
+</section>
+<section id="tab-projeler" class="card"><h2 id="projeler">Proje eşleştirmeleri</h2><div class="mt-8 table-wrap"><table><thead><tr><th>Dizin veya Git kökü</th><th>Proje</th><th><span class="sr-only">Eylem</span></th></tr></thead><tbody>
+{% for mapping in saved_config.projects %}{% for path in mapping.paths %}<tr><td class="mono">{{ path }}</td><td class="mono">{{ mapping.name }}</td><td>{{ link('Düzenle', '#mappings', 'sm ghost') }}</td></tr>{% endfor %}{% else %}<tr><td colspan="3">Proje eşleştirmesi yok.</td></tr>{% endfor %}</tbody></table></div>
+<div class="field mt-12"><label for="mappings">Proje eşleştirmelerini düzenle</label><textarea class="mono" id="mappings" name="mappings" rows="4" aria-describedby="mappings-hint">
+{{ submitted.mappings if submitted else mappings }}</textarea><span class="hint" id="mappings-hint">Her satıra proje adını, bir sekme ve mutlak dizin yolunu yazın.</span></div></section>
+<section id="tab-guvenlik" class="card"><h2 id="guvenlik">Güvenlik</h2>{% call setting('Panel girişi', 'Tek kullanımlık doğrulama kodu (TOTP).') %}{{ 'Kurulu' if totp_enabled else 'Kurulum gerekli' }}{% endcall %}{% call setting('MCP token’ı', 'Ajanlar için tek ortak token.') %}{{ 'var' if token_present else 'yok' }}{% endcall %}
+{% call setting('Dinleme adresi') %}<code>{{ config.host }}:{{ config.port }}</code>{% endcall %}
+{% call setting('İzin verilen sunucu adresleri', 'Güvenlik ayarları sunucu kabuğundan değiştirilir.') %}<code class="wrap-address">{{ allowed_hosts|join(', ') }}</code>{% endcall %}</section>
+<section id="tab-veri" class="card"><h2 id="veri">Veri yönetimi</h2>{% call setting('Veri kökü') %}<code>{{ config.data_root }}</code>{% endcall %}{% call setting('Tüm hafızayı dışa aktar') %}{{ link('ZIP indir', '/dosyalar/disari-aktar', 'sm', 'download') }}{% endcall %}</section>
+<div class="btn-row align-end">{{ submit('Kaydet', 'primary') }}</div>
+</form>
+{% endblock %}

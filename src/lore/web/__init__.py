@@ -1,0 +1,1 @@
+"""The Lore web panel."""

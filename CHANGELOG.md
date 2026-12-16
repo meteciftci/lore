@@ -1,0 +1,30 @@
+# Changelog
+
+Lore records notable changes here using the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
+
+## [0.1.1] - 2026-12-16
+
+### Added
+
+- Panel settings now offer an IANA time zone for timestamps and calendar filters, with an optional browser suggestion.
+- **Tüm dosyalar** can move and rename folders and delete empty folders after confirmation.
+
+### Changed
+
+- `lore init` repairs permissions on existing state, configuration, and MCP token paths and reports each change.
+- The editor aligns metadata labels and fields with the ledger layout. A save conflict keeps the draft available for comparison or saving as a separate note.
+- The panel distinguishes MCP note updates from new notes in its notifications.
+- Home shows status badges on recent notes without a separate legend.
+- `lore doctor` reports UFW's root requirement as informational and shows the manual check command.
+
+## [0.1.0] - 2026-12-16
+
+### Added
+
+- Markdown vault with YAML frontmatter, SQLite FTS5 indexing, and a watcher for external edits.
+- Streamable HTTP MCP server with bearer authentication, eight memory tools, project context with budget presets, and pinned notes.
+- Local multilingual FastEmbed search with sqlite-vec and reciprocal rank fusion alongside keyword search.
+- Turkish web panel with TOTP login, recovery codes, Markdown editing and preview, search, project browsing, review, archive, trash, settings, and token rotation.
+- Claude Code, Codex, and Antigravity integration with an installer, managed instructions, and SessionStart context hooks.
+- Installation diagnostics, verified backup and restore, and a systemd user service with an optional daily backup timer.
+- Usage guides, contribution and security policies, a docs checker, and a package release that includes the panel's templates and static assets.

@@ -1,0 +1,65 @@
+[project]
+name = "lore-memory"
+version = "0.1.1"
+description = "Local-first personal memory for AI agents over MCP, backed by Markdown and SQLite."
+readme = "README.md"
+requires-python = ">=3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Database",
+]
+dependencies = [
+    "pyyaml>=6.0",
+    "watchdog>=5.0",
+    "platformdirs>=4.0",
+    "mcp>=2.3,<3",
+    "starlette",
+    "uvicorn",
+    "fastembed>=0.10.0,<0.11",
+    "sqlite-vec>=0.1.6,<0.2",
+    "jinja2>=3.1.6",
+    "markdown-it-py>=3,<5",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+lore = "lore.cli:main"
+lore-hook = "lore.hook:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lore"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src/lore",
+    "/docs/guide",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/CONTRIBUTING.md",
+    "/SECURITY.md",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not real_model and not real_agents'"
+markers = [
+    "real_model: requires the downloadable FastEmbed model",
+    "real_agents: runs the installed claude, codex, and agy binaries (no model calls)",
+]
+
+[tool.ruff]
+line-length = 100

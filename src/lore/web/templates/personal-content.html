@@ -1,0 +1,20 @@
+{% from '_components.html' import icon, empty, records, record_link, src, state, link, post, banner %}
+{% from '_actions.html' import trash_dialog %}
+<div id="personal-content"{% if oob %} hx-swap-oob="true"{% endif %}>
+<section class="rules" aria-labelledby="pin-h">
+<div class="pin-head"><div><h2 id="pin-h">{{ icon('pin', large=true) }}Sabitlenmiş kurallar</h2>
+<p>Bağlama sığan kurallar <b>kısaltılmadan, tam metin</b> olarak gönderilir. Diğer tercihlerden önce gelir ve kendi üst sınırı vardır. Kısa ve kesin yazın.</p></div>
+<div class="pin-meter"><div class="row"><span>Sabit kural bütçesi</span><b>{{ used }} / {{ cap }}</b></div>
+<div class="meter" role="meter" aria-valuemin="0" aria-valuemax="{{ cap }}" aria-valuenow="{{ [used, cap]|min }}" aria-valuetext="{{ used }} / {{ cap }} tahmini token" aria-label="Sabit kural bütçesi kullanımı"><span class="meter-width-{{ [(used * 100 / cap)|round|int, 100]|min }}"></span></div>
+<div class="mt-6 row xs"><span class="faint">%{{ (used * 100 / cap)|round|int }} · tahmini token (karakter / 3)</span><a href="{{ url('/ayarlar', butce=budget) }}#butce">Bağlam bütçesi</a></div></div></div>
+{% if omitted %}{{ banner(omitted ~ ' sabit kural bütçeye sığmadı', 'Bu kurallar ajan bağlamına eklenmez.', 'warn') }}{% endif %}
+{% if pinned %}<div>{% for row in pinned %}<div class="rule" id="{{ row_key(row) }}"><span class="n">{{ '%02d'|format(loop.index) }}</span><div><p>{{ row.snippet or row.title }}</p><div class="rec-meta">{{ src(row.source) }}<time>{{ row.updated|local_time }}</time><span class="mono">~{{ row.tokens }} token</span></div></div><div class="btn-row"><a class="btn sm ghost" href="{{ record_link(row) }}">{{ icon('edit') }}Düzenle</a>{{ post(row, 'unpin', 'preference', 'Sabitlemeyi kaldır', csrf, 'sm ghost') }}</div></div>{% endfor %}</div>
+{% else %}{{ empty('Sabitlenmiş kural yok', 'Sabitlenen tercihler bütçeye sığdığında tam metin olarak gönderilir.') }}{% endif %}
+</section>
+<div class="mt-24 split"><div>
+<div class="section-h"><h2>Tercihler</h2><span class="more small faint">get_context payı: %10</span></div>
+{{ records(preferences, action='preference', csrf=csrf) }}</div>
+<div class="card"><h2>Profil</h2>{% if profiles %}<dl class="kv">{% for row in profiles %}<dt><a href="{{ record_link(row) }}">{{ row.title }}</a></dt><dd>{{ row.snippet }} {{ state(row) }}</dd>{% endfor %}</dl>{% else %}{{ empty('Henüz profil kaydı yok') }}{% endif %}{{ link('Profili düzenle', record_link(profiles[0]) if profiles else url('/yeni-not', tur='profile'), 'sm mt-10', 'edit') }}</div>
+</div>
+{% for row in preferences %}{{ trash_dialog(row, 'preference', csrf, error=error if attempted == 'trash' and submitted.path == row.path else '', reason=submitted.reason if attempted == 'trash' and submitted.path == row.path else '') }}{% endfor %}
+</div>

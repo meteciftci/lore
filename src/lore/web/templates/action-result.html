@@ -1,0 +1,23 @@
+{% from '_components.html' import record %}
+{% from '_trash-controls.html' import trash_controls, bulk_dialog %}
+{% if view == 'toast' %}
+{% set row = toast_row %}{% include 'toast.html' %}
+{% elif view == 'preference' %}
+{% include 'personal-content.html' %}
+{% elif row and view == 'home' %}
+{{ record(row, action='home', csrf=csrf) }}
+{% elif action == 'trash' or action == 'archive' or action == 'restore' or action == 'approve' or action == 'delete' %}
+{# An empty main response removes the acted-on row. #}
+{% endif %}
+{% set oob = true %}
+{% include 'sidebar-links.html' %}
+{% include 'action-error.html' %}
+{% if view == 'archive' %}
+<span class="small faint" id="archive-count" hx-swap-oob="true">{{ counts.archive }} kayıt</span>
+{% elif view == 'files' %}
+{% include 'file-toolbar.html' %}
+{% include 'file-actions.html' %}
+{% elif view == 'trash' %}
+{{ trash_controls(counts.trash, true) }}
+{{ bulk_dialog(counts.trash, trash_names, trash_snapshot, csrf, oob=true) }}
+{% endif %}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% from '_components.html' import icon, empty, src, state, link, post %}
+{% from '_actions.html' import trash_dialog %}
+{% block content %}
+<div class="page-head"><div><div class="crumbs"><a href="/dosyalar">{{ config.data_root.name }}</a>{% if note %} / <span class="mono">{{ note.path }}</span>{% endif %}</div><h1>{{ title }}</h1></div>
+{% if note %}<div class="actions">
+{{ link('İndir .md', url('/editor/indir', dosya=note.path), '', 'download') }}
+{% if row and area in ('active', 'review') %}{{ post(row, 'archive', 'editor', 'Arşivle', csrf, '', 'archive', '#editor-form') }}{% endif %}
+{% if row and area != '.trash' %}{{ link('Çöpe taşı', '#trash-' ~ row_key(row), 'danger-ghost', 'trash') }}{% endif %}
+</div>{% endif %}</div>
+<div class="editor-wrap"><div>{% include 'editor-form.html' %}</div>
+{% if note and row %}<aside class="card" id="gecmis" aria-label="Kayıt kaynağı"><h2>{{ icon('clock') }}Kim, ne zaman</h2><ol class="timeline"><li class="now"><div class="w">{{ src(row.source) }} {{ state(row) }}</div><div class="d">Son güncelleme · <span class="mono">{{ note.revision[:12] }}</span></div><time class="xs faint">{{ row.updated|local_time }}</time></li></ol>
+{% if row.target %}<p class="successor">{{ icon('sup') }} <a href="{{ url('/editor', dosya=row.target.path) }}">Yerine geçen → {{ row.target.title }}</a></p>{% endif %}
+<p class="mt-4 xs faint">Ajan etiketi beyan edilir; kimlik doğrulaması sayılmaz.</p></aside>{% endif %}</div>
+{% endblock %}
+{% block overlays %}{% if row and area != '.trash' %}{{ trash_dialog(row, 'editor', csrf, error=error if attempted == 'trash' else '', reason=submitted.reason if attempted == 'trash' else '') }}{% endif %}{% endblock %}

@@ -1,0 +1,25 @@
+{% from '_components.html' import banner, icon, hidden, link, submit %}
+{% set cancel = url('/dosyalar', dizin=folder) if folder_error else '#main' %}
+<div id="folder-actions">
+<div class="modal{% if attempted == 'move-folder' and folder_error %} show{% endif %}" id="klasoru-tasi" role="dialog" aria-modal="true" aria-labelledby="move-folder-title">
+<div class="dialog"><h2 id="move-folder-title">{{ icon('move') }}Klasörü taşı veya yeniden adlandır</h2>
+<p class="mono">{{ folder }}</p>
+{% if attempted == 'move-folder' and folder_error %}{{ banner(folder_error) }}{% endif %}
+<form method="post" action="/eylem/move-folder" hx-post="/eylem/move-folder" hx-target="#folder-actions" hx-swap="outerHTML">
+{{ hidden(csrf, view='files', folder=folder) }}
+<div class="field"><label for="folder-target">Hedef yol</label>
+<input type="text" id="folder-target" name="destination" maxlength="512" required value="{{ submitted.destination if attempted == 'move-folder' else folder }}" aria-describedby="folder-target-hint">
+<p class="hint" id="folder-target-hint">Veri köküne göre klasörün yeni yolunu yazın. Üst klasör mevcut olmalı.</p></div>
+<p class="small muted">Dosya yolu içeren not bağlantıları bozulabilir. Bağlantılar yeniden yazılmaz.</p>
+<div class="btn-row">{{ link('Vazgeç', cancel) }}{{ submit('Klasörü taşı', 'primary', 'move') }}</div>
+</form></div></div>
+
+<div class="modal{% if attempted == 'delete-folder' and folder_error %} show{% endif %}" id="klasoru-sil" role="dialog" aria-modal="true" aria-labelledby="delete-folder-title">
+<div class="dialog"><h2 id="delete-folder-title">{{ icon('alert') }}Klasör silinsin mi?</h2>
+<p class="mono">{{ folder }}</p>
+{% if attempted == 'delete-folder' and folder_error %}{{ banner(folder_error) }}
+{% else %}<p>Yalnızca boş klasörler silinebilir. Gizli dosyalar da içeriğe dahildir.</p>{% endif %}
+<form method="post" action="/eylem/delete-folder" hx-post="/eylem/delete-folder" hx-target="#folder-actions" hx-swap="outerHTML">
+{{ hidden(csrf, view='files', folder=folder) }}<input type="hidden" name="confirm" value="delete">
+<div class="btn-row">{{ link('Vazgeç', cancel) }}{{ submit('Klasörü sil', 'danger', 'trash') }}</div>
+</form></div></div></div>

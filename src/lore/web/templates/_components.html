@@ -1,0 +1,72 @@
+{% macro icon(name, large=false) -%}<svg class="i{% if large %} lg{% endif %}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>{%- endmacro %}
+{% macro button(label, classes='', glyph='') -%}<button type="button" class="btn{{ ' ' ~ classes if classes }}" disabled>{% if glyph %}{{ icon(glyph) }}{% endif %}{{ label }}</button>{%- endmacro %}
+{% macro hidden(csrf, row=none, view='', q='', folder='') -%}
+<input type="hidden" name="csrf" value="{{ csrf }}">
+{% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+{% if row %}<input type="hidden" name="path" value="{{ row.path }}"><input type="hidden" name="id" value="{{ row.id }}"><input type="hidden" name="expected_revision" value="{{ row.revision }}">{% endif %}
+{% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
+{% if folder %}<input type="hidden" name="folder" value="{{ folder }}">{% endif %}
+{%- endmacro %}
+{% macro submit(label, classes='', glyph='') -%}
+<button type="submit" class="btn{{ ' ' ~ classes if classes }}">{% if glyph %}{{ icon(glyph) }}{% endif %}{{ label }}</button>
+{%- endmacro %}
+{% macro link(label, href, classes='', glyph='') -%}
+<a class="btn{{ ' ' ~ classes if classes }}" href="{{ href }}">{% if glyph %}{{ icon(glyph) }}{% endif %}{{ label }}</a>
+{%- endmacro %}
+{% macro post(row, action, view, label, csrf, classes='', glyph='', target='', q='', folder='') -%}
+{% set endpoint = '/eylem/' ~ action %}
+<form class="action-form" method="post" action="{{ endpoint }}" hx-post="{{ endpoint }}" hx-target="{{ target or ('#personal-content' if view == 'preference' else '#' ~ row_key(row)) }}" hx-swap="outerHTML">{{ hidden(csrf, row, view, q, folder) }}{{ submit(label, classes, glyph) }}</form>
+{%- endmacro %}
+{% macro banner(title, text='', kind='danger') -%}
+<div class="banner {{ kind }}" role="alert">{{ icon('alert') }}<div class="b-body"><strong>{{ title }}</strong>{{ text }}{% if caller is defined %}{{ caller() }}{% endif %}</div></div>
+{%- endmacro %}
+{% macro src(value) -%}
+{% if value %}{% set badge, label = source(value) %}<span class="src{% if value == 'user' %} user{% endif %}"><b>{{ badge }}</b>{{ label }}</span>{% endif %}
+{%- endmacro %}
+{% macro badge(kind, short=false) -%}
+{% set states = {'ok': ('check', 'doğrulandı'), 'unv': ('ring', 'doğrulanmadı'), 'sup': ('sup', 'geçersiz'), 'pin': ('pin', 'sabit'), 'priv': ('lock', 'özel · ajanlar görmez')} %}
+<span class="st st-{{ kind }}">{{ icon(states[kind][0]) }}{{ 'özel' if kind == 'priv' and short else states[kind][1] }}</span>
+{%- endmacro %}
+{% macro state(row, extra=true) -%}
+{% if extra and row.pinned %}{{ badge('pin') }}{% endif %}
+{% if extra and row.visibility == 'private' %}{{ badge('priv') }}
+{% else %}{{ badge({'verified':'ok', 'superseded':'sup'}.get(row.status, 'unv')) }}{% endif %}
+{%- endmacro %}
+{% macro record_link(row) -%}{{ url('/editor', dosya=row.path) }}{%- endmacro %}
+{% macro project_link(name) -%}{{ url('/proje-detay', proje=name) }}{%- endmacro %}
+{% macro empty(title, text='', glyph='') -%}
+<div class="empty">{% if glyph %}{{ icon(glyph) }}{% endif %}<h3>{{ title }}</h3>{% if text %}<p>{{ text }}</p>{% endif %}{{ caller() if caller is defined }}</div>
+{%- endmacro %}
+{% macro record(row, query='', action='', csrf='', destinations=()) -%}
+{% set status = {'verified':'ok', 'superseded':'sup'}.get(row.status, 'unv') %}
+{% set primary = 'pin' if row.pinned else 'priv' if row.visibility == 'private' else status %}
+{% set glyphs = {'pin':'pin','priv':'lock','sup':'sup','ok':'check','unv':'ring'} %}
+<article id="{{ row_key(row) }}" class="rec is-{{ primary }}{% if status == 'sup' and primary != status %} is-sup{% endif %}">
+<div class="rec-mark">{% if action == 'review' %}<input type="checkbox" aria-label="{{ row.title }} seç" data-review-choice form="review-bulk" name="selection-{{ row_key(row) }}" value="{{ row.revision }}"><span class="rec-review-status">{{ icon(glyphs[primary]) }}</span>{% else %}{{ icon(glyphs[primary]) }}{% endif %}</div>
+<div class="rec-body"><a class="rec-title" href="{{ record_link(row) }}">{{ row.title|highlight(query) }}</a>
+{% if row.snippet %}<p class="rec-snip">{{ row.snippet|highlight(query) }}</p>{% endif %}
+{% if row.target and status == 'sup' %}<p class="successor">{{ icon('sup') }} <a href="{{ record_link(row.target) }}">Yerine geçen → {{ row.target.title }}</a></p>{% endif %}
+<div class="rec-meta"><span class="type">{{ row.type }}</span>{% if row.project %}<a href="{{ project_link(row.project) }}">{{ row.project }}</a>{% elif action != 'review' %}<span>genel</span>{% endif %}{{ src(row.source) }}<time datetime="{{ row.updated }}">{{ row.updated|local_time }}</time></div>
+{% if action == 'review' %}<div class="mt-10 btn-row">
+<form class="btn-row" method="post" action="/eylem/approve" hx-post="/eylem/approve" hx-target="#{{ row_key(row) }}" hx-swap="outerHTML">{{ hidden(csrf, row, 'review') }}
+<label class="sr-only" for="destination-{{ row_key(row) }}">Hedef</label><select class="review-destination" id="destination-{{ row_key(row) }}" name="destination">{% for destination in destinations %}<option value="{{ destination }}">{{ destination }}/</option>{% endfor %}</select>{{ submit('Onayla ve taşı', 'sm primary', 'check') }}</form>
+{{ link('Düzenle', record_link(row), 'sm', 'edit') }}
+{{ post(row, 'archive', 'review', 'Arşivle', csrf, 'sm ghost', 'archive') }}
+{{ link('Sil', '#trash-' ~ row_key(row), 'sm danger-ghost', 'trash') }}
+</div>{% endif %}
+</div><div class="rec-side">{% if action == 'search' and row.task_count and status != 'sup' %}<span class="chip">açık görev</span>{% endif %}{{ state(row) }}
+{% if action == 'home' and status == 'unv' and row.visibility != 'private' and not row.pinned %}{{ post(row, 'verify', 'home', 'Doğrula', csrf, 'sm') }}
+{% elif action == 'preference' %}<div class="btn-row">
+{{ link('Düzenle', record_link(row), 'sm', 'edit') }}
+{{ post(row, 'pin', 'preference', 'Sabitle', csrf, 'sm ghost', 'pin') }}
+{% if status == 'unv' and row.visibility != 'private' %}{{ post(row, 'verify', 'preference', 'Doğru', csrf, 'sm') }}{{ link('Yanlış, sil', '#trash-' ~ row_key(row), 'sm ghost') }}{% endif %}
+</div>{% endif %}
+</div>
+</article>
+{%- endmacro %}
+{% macro records(rows, query='', action='', message='Henüz kayıt yok', csrf='', destinations=()) -%}
+{% if rows %}<div class="recs">{% for row in rows %}{{ record(row, query, action, csrf, destinations) }}{% endfor %}</div>{% else %}{{ empty(message) }}{% endif %}
+{%- endmacro %}
+{% macro last_link(project) -%}
+<div class="proj-last">{% if project.session_record %}{{ src(project.session_record.source) }}<time>{{ project.session_record.updated|local_time('%d.%m %H:%M') }}</time>{% endif %}<a href="{{ project_link(project.name) }}#son-oturum">Son oturum {{ icon('chev') }}</a></div>
+{%- endmacro %}

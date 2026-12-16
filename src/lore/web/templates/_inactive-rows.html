@@ -1,0 +1,20 @@
+{% from '_components.html' import icon, link, post, hidden, submit, record_link, src, state %}
+{% macro archive_row(row, csrf, q='') %}
+<tr id="{{ row_key(row) }}"><td><a href="{{ record_link(row) }}">{{ row.title }}</a><div class="xs faint"><span class="type">{{ row.type }}</span> {{ state(row) }}</div></td>
+<td class="mono">{{ row.project }}</td><td><time>{{ row.updated|local_time }}</time><div>{{ src(row.source) }}</div></td><td>{{ post(row, 'restore', 'archive', 'Etkinleştir', csrf, 'sm', 'restore', q=q) }}</td></tr>
+{% endmacro %}
+{% macro trash_row(row, csrf) %}
+<tr id="{{ row_key(row) }}"><td><a class="mono" href="{{ record_link(row) }}">{{ filename(row.path) }}</a><div class="xs faint mono">{{ row.path.split('/', 2)[-1].rsplit('/', 1)[0] }} {{ state(row) }}</div></td><td><time>{{ row.updated|local_time }}</time><div>{{ src(row.source) }}</div></td>
+<td class="nowrap">{{ post(row, 'restore', 'trash', 'Geri yükle', csrf, 'sm', 'restore') }} {{ link('Kalıcı sil', '#delete-' ~ row_key(row), 'sm danger-ghost', 'trash') }}</td></tr>
+{% endmacro %}
+{% macro delete_dialog(row, csrf, shown=false) %}
+{% set dialog = 'delete-' ~ row_key(row) %}
+<div class="modal{% if shown %} show{% endif %}" id="{{ dialog }}" role="dialog" aria-modal="true" aria-labelledby="{{ dialog }}-title"><div class="dialog">
+<h2 id="{{ dialog }}-title">{{ icon('alert') }}Kalıcı olarak silinsin mi?</h2>
+<div class="target-list">{{ row.path.split('/', 2)[-1].rpartition('/')[0] }}<br><b>{{ filename(row.path) }}</b></div>
+<p>Bu işlem <b>geri alınamaz</b>. Dosya ve arama indeksi silinir.</p>
+<p class="small">Dış yedeklerde ve Git geçmişinde kopya kalabilir.</p>
+<form method="post" action="/eylem/delete" hx-post="/eylem/delete" hx-target="#{{ row_key(row) }}" hx-swap="outerHTML" data-close-dialog>
+{{ hidden(csrf, row, 'trash') }}<div class="btn-row">{{ link('Vazgeç', '/cop-kutusu' if shown else '#main') }}{{ submit('Kalıcı olarak sil', 'danger', 'trash') }}</div>
+</form></div></div>
+{% endmacro %}

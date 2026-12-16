@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% from '_components.html' import empty %}
+{% from '_inactive-rows.html' import trash_row, delete_dialog %}
+{% from '_trash-controls.html' import trash_controls, bulk_dialog %}
+{% block content %}
+<div class="page-head"><div><h1>Çöp kutusu</h1><p class="lede">Çöp kutusu aramaya ve ajan bağlamına girmez.</p></div>{{ trash_controls(counts.trash) }}</div>
+<div class="has-record-rows"><div class="table-wrap"><table><thead><tr><th>Dosya</th><th>Silindi</th><th><span class="sr-only">Eylem</span></th></tr></thead><tbody>
+{% for row in rows %}{{ trash_row(row, csrf) }}{% endfor %}
+</tbody></table></div>
+<p class="mt-12 small faint">Kalıcı silme dosyayı ve indeks kaydını kaldırır. Git geçmişi, eski ZIP ve dış yedekler kendiliğinden temizlenmez.</p></div>
+<div class="no-record-rows">{{ empty('Çöp kutusu boş', '', 'trash') }}</div>
+{% endblock %}
+{% block overlays %}
+{{ bulk_dialog(counts.trash, trash_names, trash_snapshot, csrf, attempted == 'empty' and error) }}
+{% for row in rows %}{{ delete_dialog(row, csrf, attempted == 'delete' and submitted.path == row.path and error) }}{% endfor %}
+{% endblock %}

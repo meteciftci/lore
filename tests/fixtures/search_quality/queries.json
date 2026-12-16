@@ -1,0 +1,321 @@
+[
+  {
+    "category": "Turkish suffixes",
+    "query": "yedek",
+    "relevant": [
+      "yedek"
+    ]
+  },
+  {
+    "category": "Turkish suffixes",
+    "query": "izinlerden",
+    "relevant": [
+      "izin"
+    ]
+  },
+  {
+    "category": "Turkish suffixes",
+    "query": "kuyruklara",
+    "relevant": [
+      "kuyruk"
+    ]
+  },
+  {
+    "category": "Turkish suffixes",
+    "query": "ölçümler",
+    "relevant": [
+      "olcum"
+    ]
+  },
+  {
+    "category": "Turkish suffixes",
+    "query": "haritalardan",
+    "relevant": [
+      "harita"
+    ]
+  },
+  {
+    "category": "Turkish suffixes",
+    "query": "basınç",
+    "relevant": [
+      "basinc"
+    ]
+  },
+  {
+    "category": "Turkish suffixes",
+    "query": "loglar",
+    "relevant": [
+      "loglama"
+    ]
+  },
+  {
+    "category": "Turkish suffixes",
+    "query": "bildirimlerden",
+    "relevant": [
+      "bildirim"
+    ]
+  },
+  {
+    "category": "Turkish–English",
+    "query": "parola yenileme",
+    "relevant": [
+      "rotation"
+    ]
+  },
+  {
+    "category": "Turkish–English",
+    "query": "istek zaman aşımı",
+    "relevant": [
+      "deadline"
+    ]
+  },
+  {
+    "category": "Turkish–English",
+    "query": "devre kesici",
+    "relevant": [
+      "circuit"
+    ]
+  },
+  {
+    "category": "Turkish–English",
+    "query": "önceki sürüme geri dön",
+    "relevant": [
+      "rollback"
+    ]
+  },
+  {
+    "category": "Turkish–English",
+    "query": "tekrarlanan olayları eleme",
+    "relevant": [
+      "dedup"
+    ]
+  },
+  {
+    "category": "Turkish–English",
+    "query": "latency distribution percentile",
+    "relevant": [
+      "latency"
+    ]
+  },
+  {
+    "category": "English and technical",
+    "query": "request timeout",
+    "relevant": [
+      "deadline"
+    ]
+  },
+  {
+    "category": "Turkish–English",
+    "query": "gecikme histogramı",
+    "relevant": [
+      "latency"
+    ]
+  },
+  {
+    "category": "English and technical",
+    "query": "PRAGMA journal_mode",
+    "relevant": [
+      "sqlite"
+    ]
+  },
+  {
+    "category": "English and technical",
+    "query": "If-None-Match",
+    "relevant": [
+      "etag"
+    ]
+  },
+  {
+    "category": "English and technical",
+    "query": "kiln-release.toml",
+    "relevant": [
+      "manifest"
+    ]
+  },
+  {
+    "category": "English and technical",
+    "query": "StrictInt",
+    "relevant": [
+      "pydantic"
+    ]
+  },
+  {
+    "category": "English and technical",
+    "query": "Uvicorn",
+    "relevant": [
+      "uvicorn"
+    ]
+  },
+  {
+    "category": "English and technical",
+    "query": "Reciprocal Rank Fusion",
+    "relevant": [
+      "rrf"
+    ]
+  },
+  {
+    "category": "English and technical",
+    "query": "SSH port forwarding",
+    "relevant": [
+      "tunnel"
+    ]
+  },
+  {
+    "category": "English and technical",
+    "query": "calibration procedure",
+    "relevant": [
+      "calibration"
+    ]
+  },
+  {
+    "category": "English and technical",
+    "query": "spare bolts and washers",
+    "relevant": [
+      "inventory"
+    ]
+  },
+  {
+    "category": "English and technical",
+    "query": "kiln firing schedule",
+    "relevant": [
+      "fire"
+    ]
+  },
+  {
+    "category": "Decisions and visibility",
+    "query": "observatory blue ingress routing",
+    "relevant": [
+      "routing"
+    ],
+    "filters": {
+      "project": "observatory",
+      "type": "decision",
+      "status": "verified"
+    }
+  },
+  {
+    "category": "Decisions and visibility",
+    "query": "observatory amber ingress routing",
+    "relevant": [
+      "routing-other"
+    ],
+    "filters": {
+      "project": "observatory-lab",
+      "type": "decision",
+      "status": "verified"
+    }
+  },
+  {
+    "category": "Decisions and visibility",
+    "query": "Kozalak led driver decision",
+    "relevant": [
+      "beam"
+    ],
+    "filters": {
+      "project": "kozalak",
+      "type": "decision",
+      "status": "verified"
+    }
+  },
+  {
+    "category": "Decisions and visibility",
+    "query": "Kozalak led driver decision",
+    "relevant": [
+      "beam-lab"
+    ],
+    "filters": {
+      "project": "kozalak-lab",
+      "type": "decision",
+      "status": "verified"
+    }
+  },
+  {
+    "category": "Decisions and visibility",
+    "query": "blue ingress routing",
+    "relevant": [
+      "routing"
+    ],
+    "filters": {
+      "project": "observatory",
+      "type": "decision"
+    }
+  },
+  {
+    "category": "Decisions and visibility",
+    "query": "blue ingress routing",
+    "relevant": [],
+    "filters": {
+      "project": "observatory",
+      "status": "superseded"
+    },
+    "empty": true
+  },
+  {
+    "category": "Unfiltered visibility",
+    "query": "Porcelain tile glaze temperature",
+    "relevant": [
+      "tile-current"
+    ],
+    "excluded": [
+      "tile-superseded"
+    ]
+  },
+  {
+    "category": "Unfiltered visibility",
+    "query": "Acoustic booth door seal",
+    "relevant": [
+      "acoustic-current"
+    ],
+    "excluded": [
+      "acoustic-private"
+    ]
+  },
+  {
+    "category": "Unfiltered visibility",
+    "query": "Rehearsal stage curtain crank",
+    "relevant": [
+      "crank-current"
+    ],
+    "excluded": [
+      "crank-trash"
+    ]
+  },
+  {
+    "category": "Unfiltered visibility",
+    "query": "Maple loom spindle lubricant",
+    "relevant": [
+      "spindle-current"
+    ],
+    "excluded": [
+      "spindle-archive"
+    ]
+  },
+  {
+    "category": "Unfiltered visibility",
+    "query": "Bakır levha tavlama kararı",
+    "relevant": [
+      "copper-current"
+    ],
+    "excluded": [
+      "copper-superseded"
+    ]
+  },
+  {
+    "category": "Unfiltered visibility",
+    "query": "Serada damla sulama vanası",
+    "relevant": [
+      "irrigation-current"
+    ],
+    "excluded": [
+      "irrigation-private"
+    ]
+  },
+  {
+    "category": "Unfiltered visibility",
+    "query": "moonstone routing checklist",
+    "relevant": [],
+    "excluded": [
+      "routing-private"
+    ]
+  }
+]

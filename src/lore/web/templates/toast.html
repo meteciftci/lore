@@ -1,0 +1,9 @@
+{% from '_components.html' import icon, link, post, state, record_link %}
+<div class="toast-region" id="agent-toast" role="status" aria-live="polite" hx-get="/bildirim" hx-trigger="every 10s" hx-swap="outerHTML"{% if oob %} hx-swap-oob="true"{% endif %}>
+{% if row %}{% set agent = row.source if row.source and row.source != 'user' else 'MCP ajanı' %}<div class="toast" data-toast="{{ row_key(row) }}-{{ row.saved_at }}"><span class="src"><b>{{ source(agent)[0] }}</b></span>
+<p class="who">{{ source(agent)[1] }} {{ 'güncelledi' if row.is_update else 'az önce kaydetti' }} · <time>{{ row.saved_at|local_time }}</time></p>
+<p class="what">{{ row.title }}</p><p class="where"><span class="type">{{ row.type }}</span><span class="mono">{{ row.parent }}/</span>{{ state(row, false) }}</p>
+<div class="btn-row">{% if row.is_update %}{{ link('Değişikliği gör', record_link(row) ~ '#gecmis', 'sm', 'eye') }}
+{% else %}{{ link('Ne yazdığını gör', record_link(row), 'sm', 'eye') }}{{ post(row, 'verify', 'toast', 'Doğrula', csrf, 'sm', 'check', '#agent-toast') }}{% endif %}</div>
+<button type="button" class="btn ghost sm x" data-dismiss-toast aria-label="Bildirimi kapat">{{ icon('x') }}</button></div>{% endif %}
+</div>

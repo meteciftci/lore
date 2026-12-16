@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{ title }} · Lore</title>
+<link rel="stylesheet" href="{{ asset('style.css') }}">
+<script src="{{ asset('app.js') }}"></script>
+</head>
+<body>
+<main class="login">
+<div class="card login-card">
+<header class="login-head">
+<span class="login-badge"><svg class="i lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="5"/><path d="m12 12 8 8m-3-3 2-2m-5-1 2-2"/></svg></span>
+<h1>Lore’a giriş</h1>
+{% if show_form and not recovery %}<p id="login-hint" class="muted">6 haneli kodu doğrulayıcı uygulamandan gir</p>{% endif %}
+</header>
+{% if error %}<div class="banner danger login-message" role="alert"><div class="b-body">{{ error }}</div></div>{% endif %}
+{% if show_form %}
+<form class="grid" action="/giris{% if recovery %}?kurtarma=1{% endif %}" method="post">
+<input name="csrf" type="hidden" value="{{ csrf }}">
+<div class="field">
+<label for="code"{% if not recovery %} class="sr-only"{% endif %}>{{ 'Kurtarma kodu' if recovery else 'Doğrulama kodu' }}</label>
+<div class="login-entry">
+<input id="code" name="code" type="text" autocapitalize="off" spellcheck="false" required autofocus
+{% if recovery %}autocomplete="off" maxlength="26"{% else %}autocomplete="one-time-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" aria-describedby="login-hint" data-otp{% endif %}>
+{% if not recovery %}
+<div class="login-cells" data-otp-cells hidden aria-hidden="true">{% for cell in range(6) %}<span></span>{% endfor %}</div>
+{% endif %}
+</div>
+</div>
+<button class="btn primary" type="submit">Doğrula</button>
+</form>
+<a class="login-switch" href="{{ '/giris' if recovery else '/giris?kurtarma=1' }}">{{ 'Doğrulama kodu kullan' if recovery else 'Kurtarma kodu kullan' }}</a>
+{% elif status is not defined %}<a class="btn" href="/giris">Girişe dön</a>{% endif %}
+</div>
+</main>
+</body>
+</html>

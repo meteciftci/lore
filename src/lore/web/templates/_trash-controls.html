@@ -1,0 +1,16 @@
+{% from '_components.html' import icon, link, post, hidden, submit %}
+{% macro trash_controls(count, oob=false) %}
+<div class="actions" id="trash-controls"{% if oob %} hx-swap-oob="true"{% endif %}>{% if count %}{{ link('Çöpü boşalt (' ~ count ~ ')', '#bosalt', 'danger-ghost', 'trash') }}{% endif %}</div>
+{% endmacro %}
+{% macro bulk_dialog(count, names, digest, csrf, shown=false, oob=false) %}
+<div class="modal{% if shown %} show{% endif %}" id="bosalt" role="dialog" aria-modal="true" aria-labelledby="bulk-delete-title"{% if oob %} hx-swap-oob="true"{% endif %}>
+{% if count %}<div class="dialog">
+<h2 id="bulk-delete-title">{{ icon('alert') }}Çöp kutusu boşaltılsın mı?</h2>
+<p><b>{{ count }} not</b> kalıcı olarak silinecek: dosyalar ve indeks kayıtları. <b>Geri alınamaz.</b></p>
+<div class="target-list">{% for name in names %}{{ name }}<br>{% endfor %}{% if count > names|length %}<span class="faint">+{{ count - names|length }} not daha</span>{% endif %}</div>
+<form method="post" action="/eylem/empty" hx-post="/eylem/empty" hx-target="#action-error" hx-swap="outerHTML">
+{{ hidden(csrf, view='trash') }}<input type="hidden" name="snapshot" value="{{ digest }}">
+<div class="field"><label for="phrase">Onaylamak için <span class="mono">{{ count }} notu sil</span> yazın</label><input id="phrase" name="phrase" type="text" required autocomplete="off" data-confirm-phrase="{{ count }} notu sil"></div>
+<div class="btn-row">{{ link('Vazgeç', '/cop-kutusu' if shown else '#main') }}{{ submit('Kalıcı olarak sil', 'danger', 'trash') }}</div>
+</form></div>{% endif %}</div>
+{% endmacro %}

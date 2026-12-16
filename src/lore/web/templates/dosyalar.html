@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% from '_components.html' import icon, empty, record_link, state, src, link, post, hidden, submit %}
+{% from '_actions.html' import trash_dialog %}
+{% macro folders(nodes, prefix='') %}
+<ul>{% for name, node in nodes.items() %}
+{% set path = (prefix ~ '/' if prefix else '') ~ name %}
+<li><a{% if name == '.trash' and not prefix %} class="sys"{% endif %} href="{{ '/cop-kutusu' if name == '.trash' and not prefix else url('/dosyalar', dizin=path) }}"{% if path == folder %} aria-current="true"{% endif %}>{{ icon(icons.get(name, 'folder') if not prefix else 'folder') }}{{ 'Çöp kutusu' if name == '.trash' and not prefix else name }}<span class="n">{{ node.count }}</span></a>
+{% if node.children %}{{ folders(node.children, path) }}{% endif %}</li>
+{% endfor %}</ul>
+{% endmacro %}
+{% block content %}
+<div class="page-head"><div><div class="crumbs"><a href="/dosyalar">{{ config.data_root.name }}</a>{% if folder %} / {{ folder|replace('/', ' / ') }}{% endif %}</div><h1>Tüm dosyalar</h1><p class="lede">Veri kökü <span class="mono">{{ config.data_root.name }}/</span> · Markdown kaynak gerçektir.</p></div>
+<div class="actions">{{ link('Dışa aktar (ZIP)', '/dosyalar/disari-aktar', '', 'download') }}{{ link('Yeni klasör', '#yeni-klasor', '', 'folderplus') }}{{ link('Yeni not', url('/yeni-not', dizin=folder), 'primary', 'plus') }}
+{% if folder_editable %}{{ link('Klasörü taşı veya yeniden adlandır', '#klasoru-tasi', '', 'move') }}{{ link('Klasörü sil', '#klasoru-sil', 'danger-ghost', 'trash') }}{% endif %}</div></div>
+<div class="split-l"><div><div class="tree-padding tree card">{{ folders(tree) }}</div></div>
+<div>{% include 'file-toolbar.html' %}
+<div class="has-record-rows table-wrap"><table><thead><tr><th><span class="sr-only">Seç</span></th><th>Dosya</th><th>Tür</th><th>Durum</th><th>Güncellendi</th></tr></thead><tbody>
+{% for row in rows %}<tr id="{{ row_key(row) }}"{% if selected and row.path == selected.path %} aria-selected="true"{% endif %}>
+<td><form action="/dosyalar" method="get"><input type="hidden" name="dizin" value="{{ folder }}"><input type="hidden" name="sec" value="{{ row.path }}"><button type="submit" class="file-select" aria-pressed="{{ 'true' if selected and row.path == selected.path else 'false' }}" aria-label="{{ row.title }} seç"></button></form></td><td><a href="{{ record_link(row) }}" class="mono">{{ row.path.rsplit('/', 1)[-1] }}</a><div class="small muted">{{ row.title }}</div></td><td><span class="type">{{ row.type }}</span></td><td>{{ state(row) }}</td><td><time>{{ row.updated|local_time }}</time><div>{{ src(row.source) }}</div></td></tr>{% endfor %}
+</tbody></table></div><div class="no-record-rows">{{ empty('Bu klasörde dosya yok') }}</div>
+{% if previous >= 0 or next_page %}<div class="mt-12 btn-row">{% if previous >= 0 %}<a class="btn sm" href="{{ url('/dosyalar', dizin=folder, sayfa=previous) }}">Önceki</a>{% endif %}{% if next_page %}<a class="btn sm" href="{{ url('/dosyalar', dizin=folder, sayfa=next_page) }}">Sonraki</a>{% endif %}</div>{% endif %}
+{% include 'file-actions.html' %}
+</div></div>
+{% endblock %}
+{% block overlays %}
+<div class="modal{% if attempted == 'folder' and error %} show{% endif %}" id="yeni-klasor" role="dialog" aria-modal="true" aria-labelledby="new-folder-title"><div class="dialog"><h2 id="new-folder-title">{{ icon('folderplus') }}Yeni klasör</h2>
+<form method="post" action="/eylem/folder" hx-post="/eylem/folder" hx-target="#action-error" hx-swap="outerHTML">{{ hidden(csrf, view='files', folder=folder) }}
+<div class="field"><label for="folder-name">Klasör adı</label><input name="destination" id="folder-name" required value="{{ submitted.destination if attempted == 'folder' else '' }}"></div>
+<div class="btn-row">{{ link('Vazgeç', '#main') }}{{ submit('Yeni klasör', 'primary', 'folderplus') }}</div></form></div></div>
+{% if selected %}{{ trash_dialog(selected, 'files', csrf, folder=folder, error=error if attempted == 'trash' else '', reason=submitted.reason if attempted == 'trash' else '') }}{% endif %}
+{% if folder_editable %}{% include 'folder-actions.html' %}{% endif %}
+{% endblock %}

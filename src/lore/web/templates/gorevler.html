@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% from '_components.html' import link, empty, record_link, project_link, src, state %}
+{% block content %}
+<div class="page-head"><div><h1>Görevler ve günlük</h1><p class="lede">Açık görevler ve <span class="mono">daily/</span> klasöründeki notlar.</p></div><div class="actions">{{ link('Görev ekle', url('/yeni-not', tur='task'), '', 'plus') }}</div></div>
+<div class="grid g2 panel-pair">
+<section class="card" aria-labelledby="g-h"><header class="section-h"><h2 id="g-h">Açık görevler <span class="normal-weight faint">{{ counts.tasks }}</span></h2>
+<div class="seg more" role="group" aria-label="Gruplama"><a href="/gorevler" aria-current="{{ 'false' if by_date else 'true' }}">Projeye göre</a><a href="/gorevler?sirala=tarih" aria-current="{{ 'true' if by_date else 'false' }}">Tarihe göre</a></div></header>
+<div class="grid">{% for group in task_groups %}<div class="card"><h3 class="mono">{{ group.grouper or 'genel' }}</h3><ul class="mt-6 plain">
+{% for row in group.list %}<li class="task-line"><label class="check"><input type="checkbox" disabled> <a class="ink-inherit" href="{{ record_link(row) }}">{{ row.title }}</a><span class="n">{{ src(row.source) }}</span></label><div class="task-meta rec-meta">{% if row.project %}<a class="mono" href="{{ project_link(row.project) }}#gorevler">{{ row.project }}</a>{% endif %}<time>{{ row.updated|local_time }}</time>{{ state(row) }}</div></li>{% endfor %}</ul></div>
+{% else %}{{ empty('Açık görev yok') }}{% endfor %}</div></section>
+<section class="card" id="gunluk" aria-labelledby="d-h"><header class="section-h"><h2 id="d-h">Günlük</h2><a class="more" href="{{ url('/dosyalar', dizin='daily') }}">daily/</a></header>
+<div class="grid">{% if daily %}{% set row = daily[0] %}
+<div class="card"><div class="daily-meta rec-meta"><time>{{ row.updated|local_time('%d.%m.%Y') }}</time>{{ src(row.source) }} {{ state(row) }}</div><p class="small">{{ row.snippet or row.title }}</p><a class="mt-10 btn sm" href="{{ record_link(row) }}">Notu aç</a></div>
+{% if daily[1:] %}<ul class="plain grid">{% for row in daily[1:] %}<li class="card"><time class="xs faint">{{ row.updated|local_time('%d.%m.%Y') }}</time><p class="small"><a class="ink-inherit" href="{{ record_link(row) }}">{{ row.title }}</a> {{ state(row) }}</p></li>{% endfor %}</ul>{% endif %}
+{% else %}{{ empty('Henüz günlük kaydı yok') }}{% endif %}</div></section></div>
+{% endblock %}

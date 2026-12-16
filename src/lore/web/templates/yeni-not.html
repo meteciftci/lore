@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% from '_components.html' import banner, hidden, link, submit %}
+{% block content %}
+<div class="page-head"><div><div class="crumbs"><a href="/dosyalar">{{ config.data_root.name }}</a></div><h1>Yeni not</h1></div></div>
+{% if error %}{{ banner(error) }}{% endif %}
+<form method="post" action="/yeni-not" hx-post="/yeni-not" hx-target="#main" hx-select="#main" hx-swap="outerHTML" class="card stack">
+{{ hidden(csrf) }}<input type="hidden" name="folder" value="{{ values.folder }}">
+<div class="grid g2">
+<div class="field"><label for="type">Tür</label><select id="type" name="type">{% for kind in note_types %}<option value="{{ kind }}"{% if kind == values.type %} selected{% endif %}>{{ kind }}</option>{% endfor %}</select></div>
+<div class="field"><label for="project">Proje</label><input id="project" name="project" value="{{ values.project }}" maxlength="100"></div>
+</div>
+<div class="field"><label for="title">Başlık</label><input id="title" name="title" value="{{ values.title }}" required maxlength="300"></div>
+<div class="field"><label for="body">Markdown</label><textarea class="cm" id="body" name="body">
+{{ values.body or '' }}</textarea></div>
+{% if values.type == 'preference' %}<label class="check"><input type="checkbox" name="pinned" value="1"{% if values.pinned %} checked{% endif %}>Sabitle</label>{% endif %}
+<div class="savebar"><div class="btn-row">{{ link('Vazgeç', '/kisisel' if values.type == 'preference' else '/dosyalar') }}{{ submit('Kaydet', 'primary') }}</div></div>
+</form>
+{% endblock %}

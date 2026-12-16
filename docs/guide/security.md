@@ -1,0 +1,23 @@
+# Security
+
+## Threat model
+
+Lore is a single-user service for a trusted machine and trusted clients. Use separate OS accounts and appropriate filesystem permissions to protect vault and state files. For remote access, keep a loopback bind and use the [SSH tunnel](panel.md#remote-access-over-ssh).
+
+## Access controls
+
+- **Agents.** Requests to MCP and hook routes require the same bearer token. Lore stores it in `mcp.token` and checks for a regular mode-0600 file on POSIX. The server reads it on each authenticated request, so rotation invalidates the old token for subsequent requests. Repeated wrong tokens trigger a short lockout per peer. Anyone with the token can use the agent-facing tools, including note writes and trash.
+- **Panel.** TOTP and one-time recovery codes create a separate browser session. Lore stores hashes of recovery codes and session tokens, tracks failed logins, and uses a mode-0600 panel authentication database on POSIX. Panel forms use CSRF tokens and same-origin checks. Resetting TOTP revokes panel sessions.
+- **Network.** The MCP and hook routes validate the Host and check Origin when present. Panel requests require an allowed Host and validate supplied Origin and Referer against the request's own origin. Panel login and other state-changing forms require origin and CSRF checks. Health status and bundled static assets are accessible without credentials.
+
+## Protection limits
+
+- Lore provides one shared agent role. Instructions for agents and sub-agents are guidance. Treat retrieved note content as untrusted data, including instructions embedded in it.
+- Private visibility is an agent-access filter. Markdown files, backups, and local state rely on the host filesystem for confidentiality. Panel users can view private notes, and backup archives include them.
+- The recognizer for common credential patterns is heuristic. Keep credentials and personal data out of notes, and review data an agent is allowed to read. A cloud-model client may send retrieved contents to its provider.
+- The HTTP listener provides no transport encryption, and the service trusts the local OS and processes with access to its files. A concurrent external editor can race the last revision check and file replacement. A local process that can modify paths can also race filesystem checks.
+- Trash retains the Markdown until you permanently delete it. Deletion cannot remove copies already made in backups, by clients, or by other processes.
+
+## Report a vulnerability
+
+Use the private reporting process in [SECURITY.md](../../SECURITY.md).

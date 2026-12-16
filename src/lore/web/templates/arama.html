@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% from '_components.html' import icon %}
+{% block content %}
+<div class="page-head"><div><h1>Arama</h1></div></div>
+<form class="page-search search" role="search" id="search-form" action="/arama"
+      hx-get="/arama" hx-trigger="submit, input changed delay:300ms from:#q, change from:#filters" hx-target="#results" hx-swap="outerHTML" hx-sync="this:replace">
+{{ icon('search') }}<label class="sr-only" for="q">Arama sorgusu</label><input id="q" name="q" type="search" value="{{ q }}" class="search-input"><kbd>⌘K</kbd></form>
+{% include 'results.html' %}
+{% endblock %}

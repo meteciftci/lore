@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{ title }} · Lore</title>
+<link rel="stylesheet" href="{{ asset('style.css') }}">
+<script src="{{ asset('app.js') }}"></script>
+<meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false,"allowScriptTags":false,"historyCacheSize":0,"selfRequestsOnly":true}'>
+<script src="{{ asset('htmx.min.js') }}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe geç</a>
+{% include "_sprite.html" %}
+<div class="app">
+<aside class="sidebar" id="nav" aria-label="Ana menü">
+<a class="brand" href="/"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="6" class="brand-fill"/><path d="M8 9h12M8 14h9M8 19h5" class="brand-stroke" stroke-width="2.2" stroke-linecap="round"/><circle cx="17.6" cy="19" r="1.9" class="brand-foreground"/></svg><span>Lore</span><span class="vault">{{ config.data_root.name }}</span></a>
+{% include 'sidebar-links.html' %}
+<div class="side-foot"><span><span class="dot"></span> MCP çalışıyor · {{ config.agents|length }} ajan</span><span><span class="dot"></span> {{ 'Hibrit arama' if search_status.mode == 'local' else 'Temel arama' }}</span><span class="faint">Lore {{ version }}</span></div>
+{% set sign_out %}<input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn ghost" type="submit">Çıkış</button>{% endset %}
+<form class="drawer-logout" method="post" action="/cikis">{{ sign_out }}</form>
+</aside>
+<div class="scrim" aria-hidden="true"></div>
+<div class="main">
+<header class="topbar">
+<button type="button" class="btn ghost menu-btn" data-menu aria-controls="nav" aria-expanded="false"><svg class="i lg" aria-hidden="true"><use href="#i-menu"/></svg><span class="sr-only">Menüyü aç</span></button>
+<a class="brand" href="/"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="2" width="24" height="24" rx="6" class="brand-fill"/><path d="M8 9h12M8 14h9M8 19h5" class="brand-stroke" stroke-width="2.2" stroke-linecap="round"/><circle cx="17.6" cy="19" r="1.9" class="brand-foreground"/></svg><span>Lore</span></a>
+
+{% if screen not in ('ana-sayfa', 'arama') %}<form class="search" role="search" action="/arama"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><label class="sr-only" for="q">Hafızada ara</label><input id="q" name="q" type="search" placeholder="Hafızada ara: not, karar, kişi…" autocomplete="off"><kbd>⌘K</kbd></form>{% endif %}
+<span class="spacer"></span>
+{% include "_theme.html" %}
+<form class="topbar-logout" method="post" action="/cikis">{{ sign_out }}</form>
+</header>
+<main id="main" class="content">
+{% include 'action-error.html' %}
+{% block content %}{% endblock %}
+</main>
+</div>
+</div>
+{% block overlays %}{% endblock %}
+</body>
+</html>

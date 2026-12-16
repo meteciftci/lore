@@ -1,0 +1,2 @@
+{% from '_components.html' import banner %}
+<div id="action-error" aria-live="polite"{% if oob %} hx-swap-oob="true"{% endif %}>{% if error and screen != 'yeni-not' and not (screen == 'editor' and not attempted) %}{{ banner(error, alternative_name or '') }}{% endif %}</div>

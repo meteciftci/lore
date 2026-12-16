@@ -1,0 +1,11 @@
+{% from '_components.html' import banner, link %}
+<div id="token-rotation" class="mt-12">
+<div class="row"><span>MCP token’ı</span><b>{{ 'var' if token_present else 'yok' }}</b></div>
+<div class="row"><span>Son yenileme</span><time>{{ rotated|local_time if rotated else '—' }}</time></div>
+<div class="mt-8">{{ link('Token’ı yenile', '#token-yenile', 'sm') }}</div>
+{% if new_token %}
+{% call banner('MCP token’ı yenilendi', 'Yeni token yalnız bu yanıtta gösterilir.', 'info') %}
+<div class="mt-8 codebox"><code class="token-value" data-new-token>{{ new_token }}</code></div>
+{% endcall %}
+{% endif %}
+</div>
