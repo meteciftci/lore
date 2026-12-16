@@ -351,7 +351,7 @@ class Panel(PanelActions):
                     decisions=data.recent(project=name, kind="decision"),
                     tasks=data.tasks(name),
                     sessions=data.recent(project=name, kind="session"),
-                    notes=data.recent(project=name, kind=("note", "knowledge", "solution")),
+                    notes=data.project_notes(project),
                     summary=data.read_path(project["summary_record"]["path"])
                     if "summary_record" in project
                     else None,

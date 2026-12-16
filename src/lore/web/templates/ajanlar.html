@@ -9,7 +9,7 @@
 {% if config.agents %}<div class="grid g3">{% for agent in config.agents %}
 <div class="card agent"><div class="agent-h"><span class="mono-badge">{{ source(agent)[0] }}</span><div><h3>{{ source(agent)[1] }}</h3></div><span class="state">yapılandırıldı</span></div>
 <dl class="kv"><dt>Bağlantı</dt><dd>MCP · Streamable HTTP</dd></dl>
-<div class="btn-row">{{ button('Bağlantıyı test et', 'sm', 'pulse') }}{{ button('Yeniden kur', 'sm ghost', 'restore') }}{{ button('Kaldır', 'sm danger-ghost', 'x') }}</div><p class="mt-8 xs faint">Aşama 5</p></div>
+<div class="btn-row">{{ button('Bağlantıyı test et', 'sm', 'pulse') }}{{ button('Yeniden kur', 'sm ghost', 'restore') }}{{ button('Kaldır', 'sm danger', 'x') }}</div><p class="mt-8 xs faint">Aşama 5</p></div>
 {% endfor %}</div>
 {% else %}<div class="section-h"><h2>Ajanlar</h2></div>{{ empty('Yapılandırılmış ajan yok', 'Ajan testleri Aşama 5’te açılacak.', 'plug') }}{% endif %}
 {% endblock %}

@@ -11,7 +11,7 @@
 {% block content %}
 <div class="page-head"><div><div class="crumbs"><a href="/dosyalar">{{ config.data_root.name }}</a>{% if folder %} / {{ folder|replace('/', ' / ') }}{% endif %}</div><h1>Tüm dosyalar</h1><p class="lede">Veri kökü <span class="mono">{{ config.data_root.name }}/</span> · Markdown kaynak gerçektir.</p></div>
 <div class="actions">{{ link('Dışa aktar (ZIP)', '/dosyalar/disari-aktar', '', 'download') }}{{ link('Yeni klasör', '#yeni-klasor', '', 'folderplus') }}{{ link('Yeni not', url('/yeni-not', dizin=folder), 'primary', 'plus') }}
-{% if folder_editable %}{{ link('Klasörü taşı veya yeniden adlandır', '#klasoru-tasi', '', 'move') }}{{ link('Klasörü sil', '#klasoru-sil', 'danger-ghost', 'trash') }}{% endif %}</div></div>
+{% if folder_editable %}{{ link('Klasörü taşı veya yeniden adlandır', '#klasoru-tasi', '', 'move') }}{{ link('Klasörü sil', '#klasoru-sil', 'danger', 'trash') }}{% endif %}</div></div>
 <div class="split-l"><div><div class="tree-padding tree card">{{ folders(tree) }}</div></div>
 <div>{% include 'file-toolbar.html' %}
 <div class="has-record-rows table-wrap"><table><thead><tr><th><span class="sr-only">Seç</span></th><th>Dosya</th><th>Tür</th><th>Durum</th><th>Güncellendi</th></tr></thead><tbody>

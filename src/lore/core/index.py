@@ -28,6 +28,7 @@ _TURKISH_SUFFIX = re.compile(
 _AGENT_VISIBLE = "notes.status <> 'superseded' AND notes.path NOT GLOB 'inbox/review/*'"
 _INDEX_WRITES = Lock()
 _INDEX_SCHEMA = Lock()
+_PROJECT_PROJECTION_VERSION = 1
 _STAGE_TWO_COLUMNS = {
     "pinned": "INTEGER NOT NULL DEFAULT 0",
     "session_id": "TEXT",
@@ -136,7 +137,9 @@ def _in_review(path: str) -> bool:
 def _context_fields(record: Record) -> tuple[str | None, str | None]:
     parts = record.path.parts
     in_project = len(parts) >= 3 and parts[0] == "projects"
-    project = record.metadata.get("project", parts[1] if in_project else None) or None
+    project = record.metadata.get("project")
+    if not project or not project.strip():
+        project = parts[1] if in_project else None
     if not record.has_frontmatter or _in_review(record.path.as_posix()):
         return None, project
     kind = record.metadata.get("type") or "note"
@@ -195,6 +198,19 @@ class Index:
                     "SELECT 1 FROM sqlite_master WHERE name = 'embedding_model'"
                 ).fetchone():
                     connection.executescript("BEGIN;\n" + _EMBEDDING_SCHEMA + "COMMIT;")
+                if connection.execute("PRAGMA user_version").fetchone()[0] < (
+                    _PROJECT_PROJECTION_VERSION
+                ):
+                    connection.execute("BEGIN IMMEDIATE")
+                    with connection:
+                        if connection.execute("PRAGMA user_version").fetchone()[0] < (
+                            _PROJECT_PROJECTION_VERSION
+                        ):
+                            connection.execute(
+                                "UPDATE notes SET ctime_ns = -1, revision = '' "
+                                "WHERE path GLOB 'projects/*/*' OR project IS NOT NULL"
+                            )
+                            connection.execute(f"PRAGMA user_version = {_PROJECT_PROJECTION_VERSION}")
         except BaseException:
             connection.close()
             raise
@@ -344,6 +360,7 @@ class Index:
         seq: int | None,
     ) -> None:
         metadata = record.metadata
+        context_kind, project = _context_fields(record)
         tags = metadata.get("tags") or []
         created = metadata.get("created")
         path = record.path.as_posix()
@@ -361,7 +378,7 @@ class Index:
                 record.id,
                 record.title,
                 metadata.get("type") or "note",
-                metadata.get("project"),
+                project,
                 metadata.get("status", "unverified"),
                 record.pinned,
                 json.dumps(tags, ensure_ascii=False),
@@ -371,7 +388,8 @@ class Index:
                 *_signature(stat),
                 record.revision,
                 metadata.get("session_id"),
-                *_context_fields(record),
+                context_kind,
+                project,
             ),
         )
         original = (record.title, path, " ".join(tags), record.content)
@@ -485,7 +503,7 @@ class Index:
         for column, values in (panel_filters or {}).items():
             if column not in {"path", "project", "type", "status"}:
                 raise ValueError("Unknown search filter.")
-            where.append("coalesce(nullif(notes.project, ''), notes.context_project, '') "
+            where.append("coalesce(notes.project, '') "
                          "IN (SELECT value FROM json_each(?))"
                          if column == "project"
                          else f"notes.{column} IN (SELECT value FROM json_each(?))")

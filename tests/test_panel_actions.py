@@ -17,7 +17,9 @@ from starlette.testclient import TestClient
 
 from lore.auth import token
 from lore.config import ProjectMapping, load_config
+from lore.core.panel import PanelData
 from lore.core.records import serialize
+from lore.core.service import Service
 from lore.core.store import Store
 from lore.server import create_app
 from lore.web.actions import row_key
@@ -531,6 +533,7 @@ def test_folder_move_and_rename_updates_both_indexes(vault, panel, tmp_path):
     assert store.read(pointer.path) == pointer
     assert web.data.detail(str(note.path)) is None
     assert web.data.detail(str(moved_path))["id"] == note.id
+    assert web.data.detail(str(moved_path))["project"] == "lore"
     assert web.data.detail("projects/lore/linked/outside.md") is None
     assert web.agent_service.read(note.id).path == moved_path
     assert "projects/lore/empty-child" in web.data.folder_paths()
@@ -547,7 +550,95 @@ def test_folder_move_and_rename_updates_both_indexes(vault, panel, tmp_path):
     assert web.agent_service.read(note.id).path == renamed_path
     assert web.data.detail(str(moved_path)) is None
     assert web.data.detail(str(renamed_path))["id"] == note.id
+    assert "lore" not in web.data.projects()
+    assert web.data.projects()["renamed"]["notes"] == 1
+    assert web.agent_service.search("Folder move search", project="renamed")[0]["id"] == note.id
+    assert not web.agent_service.search("Folder move search", project="lore")
     assert (config.data_root / renamed_path).read_bytes() == old_bytes
+
+
+def test_move_mcp_note_inherits_project_from_panel_destination(vault, panel):
+    config, store = vault
+    client, post, web, hx = panel
+    web.watcher.stop()
+    created = client_call(client, token(config.state_dir), "tools/call", name="create_note",
+                          arguments={"title": "Moved decision", "type": "decision",
+                                     "content": "Decision for the checkout."})
+    assert not created.json()["result"].get("isError")
+    note = store.read(web.agent_service.search("checkout")[0]["path"])
+    assert note.metadata["project"] is None
+    store.create_folder("projects/lore")
+    moved = post("/eylem/move", identity(note) | {
+        "view": "files", "folder": str(note.path.parent), "destination": "projects/lore",
+    })
+    assert moved.status_code == (204 if hx else 303)
+    assert store.read(Path("projects/lore") / note.path.name).metadata["project"] is None
+    assert "Moved decision" in client.get("/proje-detay?proje=lore").text
+    assert "Moved decision" in web.agent_service.get_context(project="lore")["context"]
+
+
+def test_startup_reprojects_project_membership_in_both_indexes(vault):
+    config, store = vault
+    directory = "projects/lore"
+    decision = store.create("Inherited decision", "decision", "Project needle", directory=directory)
+    preference = store.create(
+        "Inherited preference", "preference", "Project needle", directory=directory, project=" \t",
+    )
+    fact = store.create("Inherited fact", "fact", "Project needle", directory=directory, project="")
+    omitted = store.create("Inherited note", content="Project needle", directory=directory)
+    (config.data_root / omitted.path).write_bytes(
+        serialize({key: value for key, value in omitted.metadata.items() if key != "project"},
+                  omitted.content)
+    )
+    explicit = store.create(
+        "Explicit project", "decision", "Project needle", directory=directory, project="override",
+    )
+    store.create("Completed task", "task", directory=directory, task_status="done")
+    store.create("Superseded summary", "summary", directory=directory, status="superseded")
+    service = Service(config)
+    panel_data = PanelData(service)
+    panel_data.reconcile()
+    # Simulate a previous version's rows with current file signatures.
+    with closing(service.index._connect()) as db, db:
+        db.execute("UPDATE notes SET project = NULL, context_project = NULL WHERE project = 'lore'")
+        db.execute("PRAGMA user_version = 0")
+    with closing(panel_data._connect()) as db, db:
+        db.execute("UPDATE files SET project = '' WHERE project = 'lore'")
+        db.execute("PRAGMA user_version = 0")
+
+    app = create_app(config)
+    web = app.state.panel
+    secret, _, _ = web.credentials.configure()
+    with TestClient(app, base_url=ORIGIN, follow_redirects=False) as client:
+        field = csrf(client.get("/giris"))
+        assert client.post(
+            "/giris", data={"csrf": field, "code": totp_code(secret, int(time()) // 30)},
+            headers={"Origin": ORIGIN},
+        ).status_code == 303
+        detail = client.get("/proje-detay?proje=lore").text
+        assert 'Kararlar <span class="count">1</span>' in detail
+        assert 'Notlar <span class="count">5</span>' in detail
+        for title in ("Inherited decision", "Inherited preference", "Inherited fact",
+                      "Inherited note", "Completed task", "Superseded summary"):
+            assert title in detail
+        assert "Explicit project" not in detail
+        assert "Explicit project" in client.get("/proje-detay?proje=override").text
+        filtered = client.get("/arama", params={"q": "needle", "project": "lore"}).text
+        assert "Inherited fact" in filtered and "Explicit project" not in filtered
+
+        agent = web.agent_service
+        assert {row["id"] for row in agent.search("needle", project="lore")} == {
+            decision.id, preference.id, omitted.id, fact.id,
+        }
+        assert [row["id"] for row in agent.search("needle", project="override")] == [explicit.id]
+        assert {row["name"]: row["note_count"] for row in agent.list_projects()} == {
+            "lore": 5, "override": 1,
+        }
+        context = agent.get_context(project="lore")["context"]
+        assert "Inherited decision" in context and "Inherited preference" in context
+        assert "Explicit project" not in context
+        assert "Inherited decision" not in agent.get_context(project="override")["context"]
+        assert "Inherited preference" not in agent.get_context()["context"]
 
 
 def test_folder_delete_requires_confirmation_and_an_empty_directory(vault, panel):
@@ -750,7 +841,7 @@ def test_mapping_picker_only_lists_visible_real_directories(panel, tmp_path):
     assert page.status_code == 200
     assert page.text.count('class="chip">Git') == 2
     assert 'value="browse:0:work &amp; code"' in page.text
-    assert 'value="existing-project"' in page.text
+    assert '<li role="option">existing-project</li>' in page.text
     for secret in ("link-out", "link-in", ".hidden", "secret-file", "private-directory",
                    "not-a-project", "PRIVATE-GIT-CONTENT", "PRIVATE-FILE-CONTENT"):
         assert secret not in page.text
@@ -767,8 +858,14 @@ def test_mapping_picker_only_lists_visible_real_directories(panel, tmp_path):
     assert 'value="7600"' in opened.text
     picked = mapping_action(post, opened, "select:0:work & code")
     assert mapping_fields(picked)["project_0"] == repo.name
-    assert 'type="text" id="project-0"' in picked.text
-    assert f"<code>{str(repo).replace('&', '&amp;')}</code>" in picked.text
+    input_tag = re.search(r'<input type="text" id="project-0"[^>]*>', picked.text)[0]
+    assert 'list=' not in input_tag and 'role=' not in input_tag
+    assert 'id="project-0-options" role="listbox"' in picked.text
+    assert 'aria-labelledby="project-0-label" hidden' in picked.text
+    assert 'class="btn sm danger" name="mapping_action" value="remove:0"' in picked.text
+    assert f'class="mapping-path" title="{str(repo).replace("&", "&amp;")}"' in picked.text
+    assert f'<strong>work &amp; code</strong><span>{home}</span>' in picked.text
+    assert '<use href="#i-move"/></svg>Klasörü değiştir' in picked.text
     assert not web.saved_config.projects
 
     draft = mapping_fields(picked)
@@ -878,7 +975,7 @@ def test_picker_supports_symlinked_home(panel, tmp_path):
     assert page.status_code == 200
     assert 'value="browse:0:checkout"' in page.text
     picked = mapping_action(post, page, "select:0:checkout")
-    assert f"<code>{checkout}</code>" in picked.text
+    assert f'class="mapping-path" title="{checkout}"' in picked.text
     assert not web.folder_picker.status(checkout)
 
 

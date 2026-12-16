@@ -5,7 +5,7 @@
 {% endmacro %}
 {% macro trash_row(row, csrf) %}
 <tr id="{{ row_key(row) }}"><td><a class="mono" href="{{ record_link(row) }}">{{ filename(row.path) }}</a><div class="xs faint mono">{{ row.path.split('/', 2)[-1].rsplit('/', 1)[0] }} {{ state(row) }}</div></td><td><time>{{ row.updated|local_time }}</time><div>{{ src(row.source) }}</div></td>
-<td class="nowrap">{{ post(row, 'restore', 'trash', 'Geri yükle', csrf, 'sm', 'restore') }} {{ link('Kalıcı sil', '#delete-' ~ row_key(row), 'sm danger-ghost', 'trash') }}</td></tr>
+<td class="nowrap">{{ post(row, 'restore', 'trash', 'Geri yükle', csrf, 'sm', 'restore') }} {{ link('Kalıcı sil', '#delete-' ~ row_key(row), 'sm danger', 'trash') }}</td></tr>
 {% endmacro %}
 {% macro delete_dialog(row, csrf, shown=false) %}
 {% set dialog = 'delete-' ~ row_key(row) %}

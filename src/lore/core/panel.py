@@ -17,6 +17,8 @@ from .service import trash_digest
 from .store import NoteTooLargeError
 
 _LIMIT = 50
+_PROJECT_PROJECTION_VERSION = 1
+_OPEN_TASK = "kind = 'task' AND status <> 'superseded' AND task_count > 0"
 _CHECKBOX = re.compile(r"^\s*[-*+]\s+\[([ xX])\]\s+(.+)$", re.MULTILINE)
 _FOLDER_TYPES = {"daily": "daily", "people": "person", "knowledge": "knowledge"}
 _PROJECT_FOLDERS = {"decisions": "decision", "sessions": "session"}
@@ -106,6 +108,15 @@ class PanelData:
             if migrated_links:
                 with db:
                     db.execute("UPDATE files SET mtime = 0")
+            if db.execute("PRAGMA user_version").fetchone()[0] < _PROJECT_PROJECTION_VERSION:
+                with db:
+                    db.execute("BEGIN IMMEDIATE")
+                    if db.execute("PRAGMA user_version").fetchone()[0] < _PROJECT_PROJECTION_VERSION:
+                        db.execute(
+                            "UPDATE files SET ctime = -1 "
+                            "WHERE path GLOB 'projects/*/*' OR project <> ''"
+                        )
+                        db.execute(f"PRAGMA user_version = {_PROJECT_PROJECTION_VERSION}")
         except sqlite3.Error:
             db.close()
             raise
@@ -316,13 +327,14 @@ class PanelData:
             for mapping in self.config.projects
         }
         with closing(self._connect()) as db:
-            rows = db.execute("""
-                SELECT project, kind, area, status, count(*) AS n, sum(task_count) AS tasks
+            rows = db.execute(f"""
+                SELECT project, kind, area, ({_OPEN_TASK}) AS open_task,
+                       count(*) AS n, sum(task_count) AS tasks
                 FROM files WHERE area IN ('active', 'review') AND project <> ''
-                GROUP BY project, kind, area, status
+                GROUP BY project, kind, area, open_task
             """)
             for row in rows:
-                name, kind, area, status, count, tasks = row
+                name, kind, area, open_task, count, tasks = row
                 project = projects.setdefault(
                     name,
                     {
@@ -336,10 +348,8 @@ class PanelData:
                 )
                 if area == "review":
                     project["review"] += count
-                elif kind == "task" and status != "superseded":
+                elif open_task:
                     project["tasks"] += tasks
-                elif kind in {"task", "completed_task", "summary"}:
-                    continue
                 else:
                     key = kind if kind in {"decision", "session"} else "notes"
                     project[key] += count
@@ -354,7 +364,20 @@ class PanelData:
             """)
             for row in self._rows(db, rows):
                 projects[row["project"]][row["kind"] + "_record"] = row
+                if row["kind"] == "summary":
+                    projects[row["project"]]["notes"] -= 1
         return dict(sorted(projects.items()))
+
+    def project_notes(self, project):
+        summary = project.get("summary_record")
+        with closing(self._connect()) as db:
+            rows = db.execute(
+                "SELECT * FROM files WHERE area = 'active' AND project = ? "
+                f"AND kind NOT IN ('decision', 'session') AND NOT ({_OPEN_TASK}) "
+                "AND path <> ? ORDER BY updated DESC, path LIMIT ?",
+                (project["name"], summary["path"] if summary else "", _LIMIT),
+            )
+            return self._rows(db, rows)
 
     def tree(self, selected):
         tree = {}
@@ -590,7 +613,7 @@ class PanelData:
                 tasks.append(row)
         return tasks
 
-    def project_count(self):
+    def project_names(self):
         with closing(self._connect()) as db:
             names = {
                 row[0]
@@ -599,7 +622,10 @@ class PanelData:
                     "AND project <> ''"
                 )
             }
-        return len(names | {mapping.name for mapping in self.config.projects})
+        return names | {mapping.name for mapping in self.config.projects}
+
+    def project_count(self):
+        return len(self.project_names())
 
     def inactive(self, area, query):
         with closing(self._connect()) as db:

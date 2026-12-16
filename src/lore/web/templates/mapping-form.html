@@ -38,24 +38,35 @@
   </div>
 </fieldset>
 {% endif %}
-<datalist id="project-suggestions">
-  {% for name in project_suggestions %}<option value="{{ name }}"></option>{% endfor %}
-</datalist>
+<template id="project-suggestions">
+  {% for name in project_suggestions %}<li role="option">{{ name }}</li>{% endfor %}
+</template>
 <div class="mapping-rows mt-12">
 {% for name, path, status in mapping_rows %}
+  {% set project_id = 'project-' ~ loop.index0 %}
   <div class="mapping-row">
     <div class="field">
-      <label for="project-{{ loop.index0 }}">Proje adı</label>
-      <input type="text" id="project-{{ loop.index0 }}" name="project_{{ loop.index0 }}" value="{{ name }}" list="project-suggestions" maxlength="100">
+      <label for="{{ project_id }}" id="{{ project_id }}-label">Proje adı</label>
+      <div class="project-combobox" data-project-combobox>
+        <input type="text" id="{{ project_id }}" name="project_{{ loop.index0 }}" value="{{ name }}" maxlength="100" autocomplete="off">
+        <button type="button" class="project-options-toggle" aria-label="Proje önerilerini göster"
+                aria-controls="{{ project_id }}-options" aria-expanded="false" tabindex="-1" hidden>{{ icon('chevd') }}</button>
+        <ul class="project-options" id="{{ project_id }}-options" role="listbox"
+            aria-labelledby="{{ project_id }}-label" hidden></ul>
+      </div>
     </div>
     <div class="field">
       <span class="mapping-label">Klasör yolu</span>
-      {% if path is not none %}<code>{{ path }}</code>{% else %}<span class="small muted">Klasör seçilmedi</span>{% endif %}
+      <div class="mapping-path"{% if path is not none %} title="{{ path }}"{% endif %}>
+        {{ icon('folder') }}
+        {% if path is not none %}<div><strong>{{ path.name or path.anchor }}</strong>{% if path.parent != path %}<span>{{ path.parent }}</span>{% endif %}</div>
+        {% else %}<span class="small muted">Klasör seçilmedi</span>{% endif %}
+      </div>
       {% if status %}<span class="hint">{{ status }}</span>{% endif %}
     </div>
     <div class="btn-row">
-      {{ action('Klasör değiştir' if path is not none else 'Klasör seç', 'browse:' ~ loop.index0 ~ ':', 'sm') }}
-      {{ action('Kaldır', 'remove:' ~ loop.index0, 'sm danger-ghost') }}
+      {{ action('Klasörü değiştir' if path is not none else 'Klasör seç', 'browse:' ~ loop.index0 ~ ':', 'sm', 'move' if path is not none else 'folder') }}
+      {{ action('Kaldır', 'remove:' ~ loop.index0, 'sm danger') }}
     </div>
   </div>
 {% else %}

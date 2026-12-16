@@ -6,7 +6,7 @@
 {% if note %}<div class="actions">
 {{ link('İndir .md', url('/editor/indir', dosya=note.path), '', 'download') }}
 {% if row and area in ('active', 'review') %}{{ post(row, 'archive', 'editor', 'Arşivle', csrf, '', 'archive', '#editor-form') }}{% endif %}
-{% if row and area != '.trash' %}{{ link('Çöpe taşı', '#trash-' ~ row_key(row), 'danger-ghost', 'trash') }}{% endif %}
+{% if row and area != '.trash' %}{{ link('Çöpe taşı', '#trash-' ~ row_key(row), 'danger', 'trash') }}{% endif %}
 </div>{% endif %}</div>
 <div class="editor-wrap"><div>{% include 'editor-form.html' %}</div>
 {% if note and row %}<aside class="card" id="gecmis" aria-label="Kayıt kaynağı"><h2>{{ icon('clock') }}Kim, ne zaman</h2><ol class="timeline"><li class="now"><div class="w">{{ src(row.source) }} {{ state(row) }}</div><div class="d">Son güncelleme · <span class="mono">{{ note.revision[:12] }}</span></div><time class="xs faint">{{ row.updated|local_time }}</time></li></ol>

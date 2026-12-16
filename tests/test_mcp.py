@@ -653,22 +653,26 @@ def test_server_watcher_indexes_external_notes(running_server):
 def test_projects_count_only_notes_matching_project_filters(running_server):
     base, service = running_server
     tagged = service.create_note("Tagged", "note", "Explicit project.", project="inner")
+    drafts = {}
     for name in ("inner", "folder-only"):
         path = Path("projects") / name / "rough.md"
         (service.store.root / path).parent.mkdir(parents=True, exist_ok=True)
         (service.store.root / path).write_text("Plain draft.")
         service.index.reconcile([path])
+        drafts[name] = service.store.read(path).id
 
     async def exercise():
         async with connect(base, token(service.config.state_dir)) as client:
             assert len(await call(client, "search", query="draft")) == 2
             assert await call(client, "list_projects") == [
-                {"id": "inner", "name": "inner", "note_count": 1},
+                {"id": "folder-only", "name": "folder-only", "note_count": 1},
+                {"id": "inner", "name": "inner", "note_count": 2},
             ]
             for tool, arguments in (("search", {"query": ""}), ("list_recent", {})):
                 inner = await call(client, tool, project="inner", **arguments)
-                assert [hit["id"] for hit in inner] == [tagged.id]
-                assert await call(client, tool, project="folder-only", **arguments) == []
+                assert {hit["id"] for hit in inner} == {tagged.id, drafts["inner"]}
+                folder_only = await call(client, tool, project="folder-only", **arguments)
+                assert [hit["id"] for hit in folder_only] == [drafts["folder-only"]]
 
     asyncio.run(exercise())
 

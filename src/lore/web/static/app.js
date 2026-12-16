@@ -185,6 +185,97 @@
       button.querySelector('span').textContent = zone;
     }
   }
+  function setupProjectComboboxes() {
+    var template = document.getElementById('project-suggestions');
+    if (!template || !template.content.firstElementChild) return;
+    document.querySelectorAll('[data-project-combobox]').forEach(function (box) {
+      var input = box.querySelector('input');
+      if (input.hasAttribute('role')) return;
+      var toggle = box.querySelector('button');
+      var list = box.querySelector('[role="listbox"]');
+      list.appendChild(template.content.cloneNode(true));
+      var options = Array.from(list.children);
+      var active = null;
+      options.forEach(function (option, index) {
+        option.id = list.id + '-' + index;
+        option.setAttribute('aria-selected', 'false');
+      });
+
+      function highlight(option) {
+        if (active) active.setAttribute('aria-selected', 'false');
+        active = option;
+        if (active) {
+          active.setAttribute('aria-selected', 'true');
+          input.setAttribute('aria-activedescendant', active.id);
+          active.scrollIntoView({block: 'nearest'});
+        } else {
+          input.removeAttribute('aria-activedescendant');
+        }
+      }
+      function expand(open) {
+        list.hidden = !open;
+        input.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'Proje önerilerini gizle' : 'Proje önerilerini göster');
+      }
+      function close() {
+        highlight(null);
+        expand(false);
+      }
+      function show(query) {
+        highlight(null);
+        var needle = query.trim().toLowerCase();
+        options.forEach(function (option) {
+          option.hidden = !option.textContent.toLowerCase().includes(needle);
+        });
+        expand(options.some(function (option) { return !option.hidden; }));
+        list.scrollTop = 0;
+      }
+      function choose(option) {
+        input.value = option.textContent;
+        input.focus();
+        close();
+      }
+      input.setAttribute('role', 'combobox');
+      input.setAttribute('aria-autocomplete', 'list');
+      input.setAttribute('aria-controls', list.id);
+      expand(false);
+      toggle.hidden = false;
+      input.addEventListener('input', function () { show(input.value); });
+      input.addEventListener('click', function () { if (list.hidden) show(''); });
+      input.addEventListener('blur', close);
+      box.addEventListener('mousedown', function (e) {
+        if (e.target !== input) e.preventDefault();
+      });
+      toggle.addEventListener('click', function () {
+        input.focus();
+        if (list.hidden) show(''); else close();
+      });
+      list.addEventListener('click', function (e) {
+        var option = e.target.closest('[role="option"]');
+        if (option) choose(option);
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (list.hidden) show('');
+          var visible = options.filter(function (option) { return !option.hidden; });
+          var index = visible.indexOf(active);
+          if (e.key === 'ArrowDown') index = Math.min(index + 1, visible.length - 1);
+          else index = index < 0 ? visible.length - 1 : Math.max(index - 1, 0);
+          highlight(visible[index]);
+        } else if (e.key === 'Enter' && active) {
+          e.preventDefault();
+          choose(active);
+        } else if (e.key === 'Escape' && !list.hidden) {
+          e.preventDefault();
+          e.stopPropagation();
+          close();
+        }
+      });
+    });
+  }
   function syncControls() {
     var editor = document.querySelector('[data-editor]');
     if (editor && editor.querySelector('[data-dirty]')) dirtyEditor = editor;
@@ -196,6 +287,7 @@
     var toast = document.querySelector('[data-toast]');
     if (toast && toast.dataset.toast === dismissedToast) toast.hidden = true;
     syncBrowserZone();
+    setupProjectComboboxes();
   }
   document.addEventListener('DOMContentLoaded', syncControls);
   document.addEventListener('htmx:afterSettle', syncControls);

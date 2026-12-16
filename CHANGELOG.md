@@ -7,6 +7,12 @@ Lore records notable changes here using the [Keep a Changelog](https://keepachan
 ### Changed
 
 - **Ayarlar → Proje eşleştirmeleri** now uses editable rows and a server folder picker with breadcrumbs, Git markers, and Lore project name suggestions. Existing mappings to unavailable folders or folders outside the service user's home stay visible and can be kept or removed.
+- Project name suggestions use a keyboard-accessible combobox with a plain text fallback. Mapping rows show the folder name and parent path, and destructive panel actions share a filled red button style.
+
+### Fixed
+
+- Notes with missing, null, or blank `project` frontmatter inherit the folder's project across the panel, counts, search, and agent context. Existing indexes refresh on restart, and panel moves update inherited membership immediately.
+- Project detail pages display facts, preferences, and other record kinds without a dedicated section under **Notlar**.
 
 ## [0.1.1] - 2026-12-16
 

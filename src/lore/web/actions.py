@@ -461,7 +461,10 @@ class PanelActions:
                 for name, path in rows
             ],
             "mapping_draft": self.mapping_form.encode(csrf, rows, revision),
-            "project_suggestions": project_suggestions(self.config.data_root),
+            "project_suggestions": sorted(
+                set(project_suggestions(self.config.data_root)) | self.data.project_names(),
+                key=lambda name: (name.casefold(), name),
+            ),
         }
 
     def _validate_project_name(self, name):

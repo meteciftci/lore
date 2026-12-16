@@ -1,6 +1,6 @@
 {% from '_components.html' import icon, link, post, hidden, submit %}
 {% macro trash_controls(count, oob=false) %}
-<div class="actions" id="trash-controls"{% if oob %} hx-swap-oob="true"{% endif %}>{% if count %}{{ link('Çöpü boşalt (' ~ count ~ ')', '#bosalt', 'danger-ghost', 'trash') }}{% endif %}</div>
+<div class="actions" id="trash-controls"{% if oob %} hx-swap-oob="true"{% endif %}>{% if count %}{{ link('Çöpü boşalt (' ~ count ~ ')', '#bosalt', 'danger', 'trash') }}{% endif %}</div>
 {% endmacro %}
 {% macro bulk_dialog(count, names, digest, csrf, shown=false, oob=false) %}
 <div class="modal{% if shown %} show{% endif %}" id="bosalt" role="dialog" aria-modal="true" aria-labelledby="bulk-delete-title"{% if oob %} hx-swap-oob="true"{% endif %}>

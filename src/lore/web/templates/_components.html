@@ -52,14 +52,14 @@
 <label class="sr-only" for="destination-{{ row_key(row) }}">Hedef</label><select class="review-destination" id="destination-{{ row_key(row) }}" name="destination">{% for destination in destinations %}<option value="{{ destination }}">{{ destination }}/</option>{% endfor %}</select>{{ submit('Onayla ve taşı', 'sm primary', 'check') }}</form>
 {{ link('Düzenle', record_link(row), 'sm', 'edit') }}
 {{ post(row, 'archive', 'review', 'Arşivle', csrf, 'sm ghost', 'archive') }}
-{{ link('Sil', '#trash-' ~ row_key(row), 'sm danger-ghost', 'trash') }}
+{{ link('Sil', '#trash-' ~ row_key(row), 'sm danger', 'trash') }}
 </div>{% endif %}
 </div><div class="rec-side">{% if action == 'search' and row.task_count and status != 'sup' %}<span class="chip">açık görev</span>{% endif %}{{ state(row) }}
 {% if action == 'home' and status == 'unv' and row.visibility != 'private' and not row.pinned %}{{ post(row, 'verify', 'home', 'Doğrula', csrf, 'sm') }}
 {% elif action == 'preference' %}<div class="btn-row">
 {{ link('Düzenle', record_link(row), 'sm', 'edit') }}
 {{ post(row, 'pin', 'preference', 'Sabitle', csrf, 'sm ghost', 'pin') }}
-{% if status == 'unv' and row.visibility != 'private' %}{{ post(row, 'verify', 'preference', 'Doğru', csrf, 'sm') }}{{ link('Yanlış, sil', '#trash-' ~ row_key(row), 'sm ghost') }}{% endif %}
+{% if status == 'unv' and row.visibility != 'private' %}{{ post(row, 'verify', 'preference', 'Doğru', csrf, 'sm') }}{{ link('Yanlış, sil', '#trash-' ~ row_key(row), 'sm danger') }}{% endif %}
 </div>{% endif %}
 </div>
 </article>
