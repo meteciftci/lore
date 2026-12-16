@@ -31,6 +31,7 @@ _DEFAULTS = """\
 """ + "".join(
     f'\n[tools.{name}]\nexecutable = "{name}"\nversion_args = ["--version"]\n'
     'update_args = ["update"]\nenabled = true\n'
+    + ('ignore_paths = ["~/.codex/packages/app-server-daemon"]\n' if name == "codex" else "")
     for name in agents.NAMES
 )
 _VERSION = re.compile(r"(?<![\w.-])v?(\d+(?:\.\d+)+(?:[-+][\w.+-]+)?)(?![\w.-])", re.ASCII)
@@ -62,6 +63,7 @@ class Tool:
     version_args: tuple[str, ...]
     update_args: tuple[str, ...]
     enabled: bool
+    ignore_paths: tuple[str, ...] = ()
 
 
 def _config_directory(path, paths):
@@ -108,10 +110,15 @@ def load_tools(config, paths=None):
         if (
             not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*", name)
             or not isinstance(entry, dict)
-            or set(entry) != {"executable", "version_args", "update_args", "enabled"}
+            or set(entry) - {"ignore_paths"} != {"executable", "version_args", "update_args", "enabled"}
         ):
             raise ValueError("Invalid tools.toml definition.")
         executable = entry["executable"]
+        ignore = entry.get("ignore_paths", [])
+        if not isinstance(ignore, list) or not all(
+            isinstance(item, str) and Path(item).expanduser().is_absolute() for item in ignore
+        ):
+            raise ValueError(f"Invalid tools.toml ignore_paths for {name}.")
         if (
             not isinstance(executable, str) or not executable or "\0" in executable
             or ("/" in executable and not Path(executable).is_absolute())
@@ -124,7 +131,8 @@ def load_tools(config, paths=None):
         ):
             raise ValueError(f"Invalid tools.toml fields for {name}.")
         tools.append(Tool(name, executable, tuple(entry["version_args"]),
-                          tuple(entry["update_args"]), entry["enabled"]))
+                          tuple(entry["update_args"]), entry["enabled"],
+                          tuple(ignore)))
     return tools
 
 
@@ -192,10 +200,11 @@ def _script_arg(image, arguments):
     return ""
 
 
-def is_running(executable, proc=Path("/proc")):
+def is_running(executable, proc=Path("/proc"), ignore=()):
     """Recognize native processes and interpreter-backed launchers of this user."""
     target = executable.resolve()
     names = {target.name, executable.name}
+    ignored = [Path(item).expanduser() for item in ignore]
     for process in proc.iterdir():
         if not process.name.isdecimal():
             continue
@@ -204,6 +213,8 @@ def is_running(executable, proc=Path("/proc")):
                 continue
             image = (process / "exe").readlink()
             image = Path(str(image).removesuffix(" (deleted)"))
+            if any(image.is_relative_to(root) for root in ignored):
+                continue  # A separately installed background service, not this CLI.
             if image == target or image.name in names:
                 return True
             argv = os.fsdecode((process / "cmdline").read_bytes()).split("\0")
@@ -332,7 +343,7 @@ def _apply_update(tool, executable, env, secrets, config, paths, record):
     record["version"] = old
     if paths.checked(executable) is None:
         raise UnsafeExecutable
-    if is_running(executable):
+    if is_running(executable, ignore=tool.ignore_paths):
         record["result"] = "skipped: running"
         return
 
@@ -364,7 +375,7 @@ def _update(tool, env, secrets, config, previous, paths):
         executable = _executable(tool, env, paths) if tool.enabled else None
         if not tool.enabled:
             record["result"] = "disabled"
-        elif executable and is_running(executable):
+        elif executable and is_running(executable, ignore=tool.ignore_paths):
             record.update(result="skipped: running", old_version=record["version"])
         elif executable:
             _apply_update(tool, executable, env, secrets, config, paths, record)

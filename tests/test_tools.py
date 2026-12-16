@@ -46,7 +46,7 @@ def sandbox(tmp_path, monkeypatch):
     proc = tmp_path / "proc"
     proc.mkdir()
     running = tools.is_running
-    monkeypatch.setattr(tools, "is_running", lambda path: running(path, proc))
+    monkeypatch.setattr(tools, "is_running", lambda path, ignore=(): running(path, proc, ignore))
     return load_config(), bin_dir, proc
 
 
@@ -444,3 +444,17 @@ else:
     assert record["result"] == "updated"
     assert record["new_version"] == "2.3.4"
     assert record["agent_test"]["result"] == "skipped: integration not installed"
+
+
+def test_processes_under_ignored_paths_do_not_block_update(sandbox):
+    _, bin_dir, proc = sandbox
+    executable = script(bin_dir / "fiction", "raise SystemExit(0)\n")
+    daemon = bin_dir.parent / "daemon" / "fiction"
+    daemon.parent.mkdir()
+    daemon.write_text("")
+    entry = proc / "789"
+    entry.mkdir()
+    (entry / "exe").symlink_to(daemon)
+    (entry / "cmdline").write_bytes(os.fsencode(daemon) + b"\0app-server\0")
+    assert tools.is_running(executable)
+    assert not tools.is_running(executable, ignore=(str(daemon.parent),))

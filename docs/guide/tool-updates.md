@@ -12,6 +12,8 @@ lore tools update
 
 ## Configure tool definitions
 
+A tool may set `ignore_paths` (absolute or `~` directories): processes running from there do not count as the tool being in use. The Codex default ignores its separately installed background app server.
+
 The first use creates `tools.toml` next to `config.toml` if the file is missing. The defaults run `claude update`, `codex update`, and `agy update`. Edit the existing file to accommodate installations that use a different command. Use `enabled = false` to keep an entry out of version probes and updates. Add a table to support another CLI.
 
 ```toml
